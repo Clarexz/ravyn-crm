@@ -16,9 +16,10 @@ import { useNewAppointment } from "@/components/crm/NewAppointmentContext";
 import { TimeSlotPicker } from "@/components/crm/TimeSlotPicker";
 import { toast } from "sonner";
 import type { Patient, Service } from "@/types/database";
+import { useTenant } from "@/components/crm/TenantProvider";
 
 const schema = z.object({
-  patient_id:       z.string().min(1, "Selecciona un paciente"),
+  patient_id:       z.string().min(1, "Selecciona un contacto de la lista"),
   date:             z.string().min(1, "La fecha es requerida"),
   time:             z.string().min(1, "La hora es requerida"),
   duration_minutes: z.string(),
@@ -47,6 +48,7 @@ type PatientResult = Pick<Patient, "id" | "full_name" | "phone" | "email">;
 
 // clinicId se acepta por compatibilidad con el layout, pero ya no se usa: el servidor resuelve la organizacion.
 export function NewAppointmentModal({ clinicName }: { clinicId?: string; clinicName: string }) {
+  const { labels: L, copy, newBookingLabel } = useTenant();
   const { open, setOpen } = useNewAppointment();
   const router = useRouter();
 
@@ -142,7 +144,7 @@ export function NewAppointmentModal({ clinicName }: { clinicId?: string; clinicN
 
   const onSubmit = async (values: FormValues) => {
     if (!selectedPatient) {
-      toast.error("Selecciona un paciente válido");
+      toast.error(`Selecciona un ${L.contact.singular.toLowerCase()} válido`);
       return;
     }
 
@@ -172,7 +174,7 @@ export function NewAppointmentModal({ clinicName }: { clinicId?: string; clinicN
 
       if (!res.ok) {
         const err = await res.json() as { error?: string };
-        setSubmitError(err.error ?? "Error al crear la cita localmente");
+        setSubmitError(err.error ?? "No se pudo guardar el registro localmente");
         return;
       }
 
@@ -186,7 +188,7 @@ export function NewAppointmentModal({ clinicName }: { clinicId?: string; clinicN
             phone:    selectedPatient.phone || "—",
             email:    selectedPatient.email || "—",
             branch:   clinicName,
-            service:  selectedService?.name || "Consulta General",
+            service:  selectedService?.name || copy.defaultItemName,
             date:     values.date,
             time:     values.time
           }),
@@ -200,13 +202,13 @@ export function NewAppointmentModal({ clinicName }: { clinicId?: string; clinicN
       setSelectedPatient(null);
       setPatientQuery("");
       setOpen(false);
-      toast.success("Cita agendada y sincronizada correctamente");
+      toast.success("Guardado y sincronizado correctamente");
       
       // Update UI immediately
       router.refresh();
     } catch (err) {
       console.error("Submit error:", err);
-      setSubmitError("Error inesperado al procesar la cita.");
+      setSubmitError("Error inesperado al procesar el registro.");
     } finally {
       setIsSubmitting(false);
     }
@@ -226,14 +228,14 @@ export function NewAppointmentModal({ clinicName }: { clinicId?: string; clinicN
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="w-[95vw] max-w-lg bg-[var(--bg-surface)] border-none p-8 md:p-10 rounded-[40px] overflow-y-auto max-h-[90vh] shadow-2xl transition-colors">
         <DialogHeader className="mb-8">
-          <DialogTitle className="text-2xl font-black text-[var(--text-primary)] uppercase tracking-tighter text-center">Agendar Cita</DialogTitle>
+          <DialogTitle className="text-2xl font-black text-[var(--text-primary)] uppercase tracking-tighter text-center">{newBookingLabel}</DialogTitle>
           <DialogDescription className="text-center text-xs text-[var(--text-secondary)]">Completa los datos para registrar la nueva visita en la agenda.</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-5">
           {/* Patient search */}
           <div className="flex flex-col gap-2">
-            <Label className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest px-1">Paciente</Label>
+            <Label className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest px-1">{L.contact.singular}</Label>
             <div className="relative" ref={searchContainerRef}>
               <Input
                 value={patientQuery}
@@ -244,7 +246,7 @@ export function NewAppointmentModal({ clinicName }: { clinicId?: string; clinicN
                   setDropdownOpen(true);
                 }}
                 onFocus={() => { if (patientQuery.length >= 1 && !selectedPatient) setDropdownOpen(true); }}
-                placeholder="Buscar o registrar paciente..."
+                placeholder={`Buscar o registrar ${L.contact.singular.toLowerCase()}...`}
                 className="h-12 text-sm bg-[var(--bg-input)] border border-[var(--border-default)] rounded-2xl font-bold px-5 focus:ring-2 focus:ring-[var(--brand-accent)] shadow-sm text-[var(--text-primary)] transition-all"
               />
               {dropdownOpen && patientQuery.length >= 1 && !selectedPatient && (
@@ -281,7 +283,7 @@ export function NewAppointmentModal({ clinicName }: { clinicId?: string; clinicN
                     }}
                     className="w-full text-left px-5 py-4 text-[10px] text-[var(--brand-accent)] bg-[var(--brand-accent-bg)] hover:opacity-80 border-t border-[var(--border-default)] transition-colors font-black uppercase tracking-widest"
                   >
-                    + Registrar paciente nuevo
+                    + Registrar {L.contact.singular.toLowerCase()} nuevo
                   </button>
                 </div>
               )}
@@ -321,7 +323,7 @@ export function NewAppointmentModal({ clinicName }: { clinicId?: string; clinicN
           {/* Date and Time */}
           <div className="grid grid-cols-1 xs:grid-cols-2 gap-5">
             <div className="flex flex-col gap-2">
-              <Label className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest px-1">Fecha de cita</Label>
+              <Label className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest px-1">Fecha de {L.booking.singular.toLowerCase()}</Label>
               <div className="relative">
                 <input
                   type="date"
@@ -359,7 +361,7 @@ export function NewAppointmentModal({ clinicName }: { clinicId?: string; clinicN
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest px-1">Tratamiento</Label>
+              <Label className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest px-1">{copy.itemColumn}</Label>
               <Select onValueChange={(v) => setValue("service_id", v, { shouldValidate: true })} disabled={loadingServices}>
                 <SelectTrigger className="h-12 text-sm font-bold bg-[var(--bg-input)] border border-[var(--border-default)] rounded-2xl px-5 text-[var(--text-primary)] shadow-sm transition-all"><SelectValue placeholder={loadingServices ? "Cargando..." : "Seleccionar..."} /></SelectTrigger>
                 <SelectContent className="rounded-2xl border-[var(--border-default)] bg-[var(--bg-surface)] text-[var(--text-primary)]">
@@ -381,7 +383,7 @@ export function NewAppointmentModal({ clinicName }: { clinicId?: string; clinicN
 
           {/* Notes */}
           <div className="flex flex-col gap-2">
-            <Label className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest px-1">Notas clínicas</Label>
+            <Label className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest px-1">{copy.bookingNotesLabel}</Label>
             <Textarea {...register("notes")} placeholder="Escribe observaciones adicionales aquí..." rows={3} className="text-sm bg-[var(--bg-input)] border border-[var(--border-default)] rounded-2xl font-medium px-5 py-4 resize-none focus:ring-2 focus:ring-[var(--brand-accent)] shadow-sm text-[var(--text-primary)] transition-all" />
           </div>
 
@@ -398,7 +400,7 @@ export function NewAppointmentModal({ clinicName }: { clinicId?: string; clinicN
               Cerrar
             </Button>
             <Button type="submit" size="sm" disabled={isSubmitting} className="h-12 px-10 text-[11px] font-black uppercase tracking-widest bg-[var(--brand-accent)] text-white rounded-2xl shadow-xl shadow-blue-500/20 hover:opacity-90 transition-all">
-              {isSubmitting ? "Agendando..." : "Agendar Cita"}
+              {isSubmitting ? "Agendando..." : newBookingLabel}
             </Button>
           </div>
         </form>

@@ -20,15 +20,16 @@ export const TOOL_NAMES = [
   "find_stale_opportunities",
   "get_org_metrics",
   "generate_briefing",
+  "search_catalog",
 ] as const;
 
 export type ToolName = (typeof TOOL_NAMES)[number];
 
 export const AGENT_TOOL_PERMISSIONS: Record<AgentName, readonly ToolName[]> = {
   orchestrator: [],
-  receptionist: ["search_contact", "create_contact", "update_contact_notes", "log_message", "check_availability"],
-  sales: ["search_contact", "create_opportunity", "update_stage", "calculate_quote", "log_message", "create_task"],
-  booking: ["search_contact", "check_availability", "create_booking", "reschedule_booking", "cancel_booking"],
+  receptionist: ["search_contact", "create_contact", "update_contact_notes", "log_message", "check_availability", "search_catalog"],
+  sales: ["search_contact", "create_opportunity", "update_stage", "calculate_quote", "log_message", "create_task", "search_catalog"],
+  booking: ["search_contact", "check_availability", "create_booking", "reschedule_booking", "cancel_booking", "search_catalog"],
   follow_up: ["search_contact", "find_stale_opportunities", "create_task", "set_reminder", "log_message"],
   analyst: ["get_org_metrics", "find_stale_opportunities", "generate_briefing"],
 };

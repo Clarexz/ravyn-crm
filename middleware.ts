@@ -1,15 +1,28 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isDemoMode } from "@/lib/demo/config";
+import { DEMO_ACCOUNT_COOKIE, isDemoMode } from "@/lib/demo/config";
 
 export async function middleware(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
-  // Demo mode: no sessions; the login page just sends the user to the app.
+  // Demo mode: sin sesiones reales. Una cookie (ravyn_demo_account) recuerda la cuenta demo elegida en /login.
+  // Solo las paginas la exigen; las rutas /api siguen abiertas (la autoridad esta en cada ruta, D-08).
   if (isDemoMode()) {
-    if (request.nextUrl.pathname === "/login") {
+    const { pathname, searchParams } = request.nextUrl;
+    const hasAccount = Boolean(request.cookies.get(DEMO_ACCOUNT_COOKIE)?.value);
+    if (pathname === "/login") {
+      if (hasAccount && !searchParams.has("switch")) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/dashboard";
+        url.search = "";
+        return NextResponse.redirect(url);
+      }
+      return supabaseResponse;
+    }
+    if (!hasAccount && !pathname.startsWith("/api/")) {
       const url = request.nextUrl.clone();
-      url.pathname = "/";
+      url.pathname = "/login";
+      url.search = "";
       return NextResponse.redirect(url);
     }
     return supabaseResponse;

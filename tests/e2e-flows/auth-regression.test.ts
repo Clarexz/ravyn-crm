@@ -77,15 +77,26 @@ const isPassThrough = (res: Response) => res.status === 200 && res.headers.get("
 
 describe("middleware: modo demo", () => {
   beforeEach(() => env("demo"));
-  it("deja pasar cualquier pagina sin sesion", async () => {
+  const withAccount = { headers: { cookie: "ravyn_demo_account=restaurant" } };
+  it("con cuenta demo elegida deja pasar cualquier pagina", async () => {
     for (const url of ["/dashboard", "/appointments", "/agents/inbox", "/pipeline", "/api/agents/pending-count"]) {
-      expect(isPassThrough(await middleware(req(url))), url).toBe(true);
+      expect(isPassThrough(await middleware(req(url, withAccount))), url).toBe(true);
     }
   });
-  it("/login redirige a la app (no hay sesion que iniciar)", async () => {
-    const res = await middleware(req("/login"));
+  it("sin cuenta demo las paginas redirigen al selector de /login; las rutas /api siguen abiertas", async () => {
+    for (const url of ["/dashboard", "/appointments", "/agents/inbox"]) {
+      const res = await middleware(req(url));
+      expect(res.status, url).toBe(307);
+      expect(new URL(res.headers.get("location")!).pathname, url).toBe("/login");
+    }
+    expect(isPassThrough(await middleware(req("/api/agents/pending-count")))).toBe(true);
+    expect(isPassThrough(await middleware(req("/login")))).toBe(true);
+  });
+  it("con cuenta elegida /login manda al dashboard, salvo /login?switch=1 (cambiar de cuenta)", async () => {
+    const res = await middleware(req("/login", withAccount));
     expect(res.status).toBe(307);
-    expect(new URL(res.headers.get("location")!).pathname).toBe("/");
+    expect(new URL(res.headers.get("location")!).pathname).toBe("/dashboard");
+    expect(isPassThrough(await middleware(req("/login?switch=1", withAccount)))).toBe(true);
   });
 });
 
@@ -128,6 +139,8 @@ function apiRoutes(dir = path.join(ROOT, "app/api")): string[] {
 const METHODS = ["GET", "POST", "PATCH", "PUT", "DELETE"] as const;
 const UUID = "00000000-0000-4000-8000-0000000000ff";
 const isWebhook = (file: string) => file.includes(`${path.sep}webhooks${path.sep}`);
+// Rutas que solo existen en modo demo: en live responden 404 (no 401), ver mas abajo.
+const isDemoOnly = (file: string) => file.includes(`${path.sep}api${path.sep}demo${path.sep}`);
 
 async function callAll(file: string): Promise<Array<{ label: string; status: number }>> {
   const mod = (await import(/* @vite-ignore */ file)) as Record<string, (r: NextRequest, c: { params: Record<string, string> }) => Promise<Response>>;
@@ -146,11 +159,17 @@ async function callAll(file: string): Promise<Array<{ label: string; status: num
 
 describe("rutas /api sin sesion en modo live: 401 y sin consultar la base", () => {
   beforeEach(() => env("live"));
-  const files = apiRoutes().filter((f) => !isWebhook(f));
+  const files = apiRoutes().filter((f) => !isWebhook(f) && !isDemoOnly(f));
 
-  it("se enumeran todas las rutas de la app (28 archivos de ruta, 2 son webhooks)", () => {
-    expect(apiRoutes()).toHaveLength(28);
+  it("se enumeran todas las rutas de la app (29 archivos de ruta, 2 son webhooks, 1 solo demo)", () => {
+    expect(apiRoutes()).toHaveLength(29);
     expect(files).toHaveLength(26);
+  });
+
+  it("las rutas solo-demo (/api/demo/*) no existen en live: 404", async () => {
+    const demo = apiRoutes().filter(isDemoOnly);
+    expect(demo).toHaveLength(1);
+    for (const f of demo) for (const r of await callAll(f)) expect(r.status, r.label).toBe(404);
   });
 
   it("cada metodo de cada ruta responde 401", async () => {
@@ -230,5 +249,62 @@ describe("camino live con sesion simulada", () => {
     env("demo");
     const demo = await getClinicContext();
     expect(demo?.profile.role).toBe("staff"); // contraste: solo en demo la cookie tiene efecto
+  });
+});
+
+// --- Usuarios de demo por negocio (/api/demo/session) ---
+
+describe("/api/demo/session: eleccion de usuario de demo", () => {
+  beforeEach(() => {
+    env("demo");
+    const db = new DemoDb();
+    seedDemoData(db);
+    auth.db = db.asClient();
+  });
+  const post = (body: unknown) =>
+    new NextRequest("http://localhost/api/demo/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+  it("cada negocio tiene al menos un administrador y un usuario del equipo", async () => {
+    const { DEMO_ACCOUNTS, DEMO_USERS } = await import("@/lib/demo/config");
+    for (const a of DEMO_ACCOUNTS) {
+      const users = DEMO_USERS[a.id];
+      expect(users.length, a.id).toBe(3);
+      expect(users.some((u) => u.role === "admin"), a.id).toBe(true);
+      expect(users.filter((u) => u.role === "staff").length, a.id).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it("elegir un usuario staff fija cuenta, usuario y la cookie de rol staff", async () => {
+    const { POST } = await import("@/app/api/demo/session/route");
+    const res = await POST(post({ account: "restaurant", user: "restaurant-host" }));
+    expect(res.status).toBe(200);
+    expect(res.cookies.get("ravyn_demo_account")?.value).toBe("restaurant");
+    expect(res.cookies.get("ravyn_demo_user")?.value).toBe("restaurant-host");
+    expect(res.cookies.get("ravyn_demo_role")?.value).toBe("staff");
+  });
+
+  it("elegir un administrador (o solo el negocio) limpia la cookie de rol", async () => {
+    const { POST } = await import("@/app/api/demo/session/route");
+    for (const body of [{ account: "health", user: "health-admin" }, { account: "health" }]) {
+      const res = await POST(post(body));
+      expect(res.status).toBe(200);
+      expect(res.cookies.get("ravyn_demo_user")?.value).toBe("health-admin");
+      expect(res.cookies.get("ravyn_demo_role")?.value).toBe("");
+    }
+  });
+
+  it("rechaza un usuario que no pertenece al negocio", async () => {
+    const { POST } = await import("@/app/api/demo/session/route");
+    expect((await POST(post({ account: "health", user: "restaurant-admin" }))).status).toBe(400);
+  });
+
+  it("GET devuelve el usuario actual y los de su negocio; DELETE borra las tres cookies", async () => {
+    const { GET, DELETE } = await import("@/app/api/demo/session/route");
+    const res = await GET(new NextRequest("http://localhost/api/demo/session", { headers: { cookie: "ravyn_demo_account=real_estate; ravyn_demo_user=real_estate-advisor" } }));
+    const body = await res.json();
+    expect(body.user.id).toBe("real_estate-advisor");
+    expect(body.users).toHaveLength(3);
+    const del = await DELETE(new NextRequest("http://localhost/api/demo/session", { method: "DELETE" }));
+    for (const n of ["ravyn_demo_account", "ravyn_demo_user", "ravyn_demo_role"]) expect(del.cookies.get(n)?.value, n).toBe("");
   });
 });

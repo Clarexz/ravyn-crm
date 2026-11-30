@@ -127,7 +127,7 @@ export function ServicesClient({ services }: { services: Service[] }) {
   };
 
   const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`¿Eliminar "${name}"? Las citas pasadas conservarán el costo original.`)) return;
+    if (!confirm(`¿Eliminar "${name}"? Las ${L.booking.plural.toLowerCase()} pasadas conservarán el costo original.`)) return;
     setDeletingId(id);
     try {
       const res = await fetch(`/api/services/${id}`, { method: "DELETE" });
@@ -149,8 +149,8 @@ export function ServicesClient({ services }: { services: Service[] }) {
     <div className="space-y-8 w-full">
       <div className="flex items-start justify-between gap-6">
         <div>
-          <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-tight transition-colors">Catálogo de {L.item.plural}</h1>
-          <p className="text-sm text-[var(--text-secondary)] font-semibold mt-1 transition-colors">Gestión de {L.item.plural.toLowerCase()}, costos y colores</p>
+          <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-tight transition-colors">{L.copy.catalogTitle}</h1>
+          <p className="text-sm text-[var(--text-secondary)] font-semibold mt-1 transition-colors">{L.copy.catalogSubtitle}</p>
         </div>
         <Button
           size="sm"
@@ -264,7 +264,7 @@ export function ServicesClient({ services }: { services: Service[] }) {
               <Input
                 value={values.name}
                 onChange={(e) => setValues((v) => ({ ...v, name: e.target.value }))}
-                placeholder="Ej. Limpieza dental"
+                placeholder={L.copy.itemNamePlaceholder}
                 className="h-12 text-sm bg-[var(--bg-input)] border border-[var(--border-default)] rounded-2xl font-bold px-5 text-[var(--text-primary)] transition-colors"
               />
             </div>
@@ -274,7 +274,7 @@ export function ServicesClient({ services }: { services: Service[] }) {
                 value={values.description}
                 onChange={(e) => setValues((v) => ({ ...v, description: e.target.value }))}
                 rows={3}
-                placeholder="Detalles del tratamiento..."
+                placeholder={L.copy.itemDescPlaceholder}
                 className="text-sm bg-[var(--bg-input)] border border-[var(--border-default)] rounded-2xl font-medium px-5 py-4 resize-none text-[var(--text-primary)] transition-colors"
               />
             </div>

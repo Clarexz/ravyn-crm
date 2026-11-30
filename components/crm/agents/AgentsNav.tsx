@@ -6,9 +6,9 @@ import { usePendingActions } from "@/components/crm/agents/usePendingActions";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { href: "/agents", label: "Chat", exact: true },
+  { href: "/agents", label: "Agentes", exact: false },
   { href: "/agents/inbox", label: "Bandeja", exact: false },
-  { href: "/agents/settings", label: "Configuracion", exact: false },
+  { href: "/agents/settings", label: "Configuración", exact: false },
 ];
 
 export function AgentsNav() {
@@ -17,14 +17,17 @@ export function AgentsNav() {
   return (
     <nav aria-label="Secciones de agentes" className="flex flex-wrap gap-2">
       {TABS.map((t) => {
-        const active = t.exact ? pathname === t.href : pathname.startsWith(t.href);
+        const active =
+          t.href === "/agents"
+            ? pathname === "/agents" || pathname.startsWith("/agents/chat")
+            : pathname.startsWith(t.href);
         return (
           <Link
             key={t.href}
             href={t.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-bold transition-colors",
+              "flex items-center gap-2 rounded-full border px-4 min-h-[2.75rem] text-xs font-bold transition-colors",
               active
                 ? "border-[var(--brand-accent)] bg-[var(--brand-accent)] text-white"
                 : "border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)]",

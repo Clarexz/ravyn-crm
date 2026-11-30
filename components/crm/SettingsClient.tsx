@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { Clinic, StaffMember } from "@/types/database";
+import { useTenant } from "@/components/crm/TenantProvider";
 
 interface SettingsClientProps {
   clinic: Clinic | null;
@@ -23,6 +24,7 @@ interface SettingsClientProps {
 }
 
 export function SettingsClient({ clinic: initialClinic, staff: initialStaff, currentUserId, isAdmin }: SettingsClientProps) {
+  const { copy } = useTenant();
   const router = useRouter();
   const [clinic, setClinic] = useState<Clinic | null>(initialClinic);
   const [staffList, setStaffList] = useState<StaffMember[]>(initialStaff);
@@ -78,7 +80,7 @@ export function SettingsClient({ clinic: initialClinic, staff: initialStaff, cur
       const updated = await res.json() as Clinic;
       setClinic(updated);
       setIsEditing(false);
-      toast.success("Clínica actualizada");
+      toast.success("Datos del negocio actualizados");
       router.refresh();
     } catch {
       setSaveError("Error inesperado");
@@ -177,7 +179,7 @@ export function SettingsClient({ clinic: initialClinic, staff: initialStaff, cur
   if (!clinic) {
     return (
       <div className="py-12 text-center text-sm text-[var(--text-secondary)]">
-        No se pudo cargar la información de la clínica.
+        No se pudo cargar la información del negocio.
       </div>
     );
   }
@@ -185,7 +187,7 @@ export function SettingsClient({ clinic: initialClinic, staff: initialStaff, cur
   return (
     <div className="space-y-10">
       <div>
-        <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-tight transition-colors">Configuración Clínica</h1>
+        <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-tight transition-colors">Configuración del negocio</h1>
         <p className="text-sm text-[var(--text-secondary)] font-semibold mt-1 transition-colors">Personalización y gestión operativa</p>
       </div>
 
@@ -193,7 +195,7 @@ export function SettingsClient({ clinic: initialClinic, staff: initialStaff, cur
         <div className="w-full overflow-x-auto pb-1 no-scrollbar">
           <TabsList className="inline-flex h-12 w-full sm:w-auto items-center justify-start gap-2 bg-[var(--bg-card)] dark:bg-[#1E2D3D] border border-[var(--border-default)] dark:border-white/5 p-1.5 min-w-max rounded-2xl shadow-sm transition-all">
             {[
-              { id: "clinic", label: "Clínica", icon: Info },
+              { id: "clinic", label: copy.business, icon: Info },
               { id: "staff", label: "Equipo", icon: UserPlus },
               { id: "whatsapp", label: "WhatsApp", icon: MessageSquare },
               { id: "hours", label: "Horarios", icon: Clock }
@@ -243,7 +245,7 @@ export function SettingsClient({ clinic: initialClinic, staff: initialStaff, cur
             {isEditing ? (
               <div className="space-y-6">
                 {[
-                  { key: "name",  label: "Nombre de la clínica" },
+                  { key: "name",  label: "Nombre del negocio" },
                   { key: "phone", label: "Teléfono de contacto" },
                   { key: "email", label: "Email oficial" },
                 ].map(({ key, label }) => (
@@ -387,7 +389,7 @@ export function SettingsClient({ clinic: initialClinic, staff: initialStaff, cur
           <div className="bg-[var(--bg-card)] border border-[var(--border-default)] dark:border-white/5 rounded-[32px] p-10 shadow-sm max-w-2xl mx-auto transition-all">
             <div className="mb-10 text-center transition-all">
               <h3 className="text-lg font-black text-[var(--text-primary)] uppercase tracking-tighter transition-colors">Horarios Operativos</h3>
-              <p className="text-xs text-[var(--text-secondary)] font-bold mt-1 uppercase tracking-widest transition-colors">Disponibilidad semanal de la clínica</p>
+              <p className="text-xs text-[var(--text-secondary)] font-bold mt-1 uppercase tracking-widest transition-colors">Horario semanal del negocio</p>
             </div>
 
             <div className="space-y-2 transition-all">
@@ -563,7 +565,7 @@ export function SettingsClient({ clinic: initialClinic, staff: initialStaff, cur
                 value={newStaff.full_name}
                 onChange={(e) => setNewStaff((v) => ({ ...v, full_name: e.target.value }))}
                 className="h-12 bg-[var(--bg-input)] border border-[var(--border-default)] rounded-2xl font-bold px-5 text-[var(--text-primary)] transition-all"
-                placeholder="Nombre del doctor o staff..."
+                placeholder={copy.staffPlaceholder}
               />
             </div>
             <div className="space-y-2 transition-all">
@@ -573,7 +575,7 @@ export function SettingsClient({ clinic: initialClinic, staff: initialStaff, cur
                 value={newStaff.email}
                 onChange={(e) => setNewStaff((v) => ({ ...v, email: e.target.value }))}
                 className="h-12 bg-[var(--bg-input)] border border-[var(--border-default)] rounded-2xl font-bold px-5 text-[var(--text-primary)] transition-all"
-                placeholder="correo@clinica.com"
+                placeholder="correo@negocio.com"
               />
             </div>
             <div className="space-y-2 transition-all">

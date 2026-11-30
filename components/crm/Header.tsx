@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { useNewAppointment } from "@/components/crm/NewAppointmentContext";
 import { PendingBell } from "@/components/crm/PendingBell";
 import { ThemeToggle } from "@/components/crm/ThemeToggle";
-import { IndustrySwitcher } from "@/components/crm/IndustrySwitcher";
 import { useTenant } from "@/components/crm/TenantProvider";
 
 export function Header() {
@@ -27,7 +26,6 @@ export function Header() {
 
       {/* Right Actions */}
       <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-        <IndustrySwitcher />
         <PendingBell />
         <ThemeToggle />
         {showNewAppointmentBtn && bookingsActive && (

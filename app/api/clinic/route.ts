@@ -12,7 +12,7 @@ export async function GET() {
     .single();
 
   if (error || !data) {
-    return NextResponse.json({ error: error?.message ?? "Clínica no encontrada" }, { status: 404 });
+    return NextResponse.json({ error: error?.message ?? "Negocio no encontrado" }, { status: 404 });
   }
 
   return NextResponse.json(data);

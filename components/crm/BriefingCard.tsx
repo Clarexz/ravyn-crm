@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Inbox, KanbanSquare, RefreshCw, Sparkles } from "lucide-react";
+import { ArrowRight, Inbox, KanbanSquare, RefreshCw, Sparkles } from "lucide-react";
 import { useTenant } from "@/components/crm/TenantProvider";
 import type { Briefing } from "@/lib/agents/analyst";
+import { TONE, type Tone } from "@/components/crm/tone";
 import { cn } from "@/lib/utils";
 
 type State = { kind: "loading" } | { kind: "error" } | { kind: "ready"; briefing: Briefing };
@@ -49,33 +50,33 @@ export function BriefingCard() {
     <section
       data-testid="briefing-card"
       aria-labelledby="briefing-title"
-      className="rounded-[32px] border border-[var(--border-default)] bg-[var(--bg-card)] p-6 shadow-sm sm:p-8"
+      className="rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 shadow-sm sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="briefing-title" className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.2em] text-[var(--text-secondary)]">
+        <h2 id="briefing-title" className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
           <Sparkles className="h-4 w-4 text-[var(--brand-accent)]" /> Briefing diario
-          <span className="rounded-full bg-[var(--bg-surface)] px-2 py-0.5 text-[10px] tracking-wider">Analista</span>
+          <span className="rounded-full bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">Analista</span>
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           {showPipelineLink && (
-            <Link href="/pipeline" data-testid="briefing-link-pipeline" className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] px-3 py-2 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]">
+            <Link href="/pipeline" data-testid="briefing-link-pipeline" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-default)] px-3 py-2 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]">
               <KanbanSquare className="h-3.5 w-3.5" /> {labels.pipeline.plural}
             </Link>
           )}
-          <Link href="/agents/inbox" data-testid="briefing-link-inbox" className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] px-3 py-2 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]">
+          <Link href="/agents/inbox" data-testid="briefing-link-inbox" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[var(--border-default)] px-3 py-2 text-xs font-bold text-[var(--text-primary)] hover:bg-[var(--bg-card-hover)]">
             <Inbox className="h-3.5 w-3.5" /> Aprobaciones
           </Link>
-          <button type="button" aria-label="Actualizar briefing" onClick={() => void load()} className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)]">
-            <RefreshCw className={cn("h-3.5 w-3.5", state.kind === "loading" && "animate-spin")} />
+          <button type="button" aria-label="Actualizar briefing" onClick={() => void load()} className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-default)] text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)]">
+            <RefreshCw className={cn("h-3.5 w-3.5", state.kind === "loading" && "motion-safe:animate-spin")} />
           </button>
         </div>
       </div>
 
       {state.kind === "loading" && (
         <div data-testid="briefing-loading" aria-busy="true" className="mt-6 space-y-3">
-          <div className="h-4 w-2/3 animate-pulse rounded bg-[var(--bg-surface)]" />
-          <div className="h-4 w-1/2 animate-pulse rounded bg-[var(--bg-surface)]" />
-          <div className="h-4 w-3/4 animate-pulse rounded bg-[var(--bg-surface)]" />
+          <div className="h-4 w-2/3 motion-safe:animate-pulse rounded bg-[var(--bg-surface)]" />
+          <div className="h-4 w-1/2 motion-safe:animate-pulse rounded bg-[var(--bg-surface)]" />
+          <div className="h-4 w-3/4 motion-safe:animate-pulse rounded bg-[var(--bg-surface)]" />
         </div>
       )}
 
@@ -92,46 +93,114 @@ export function BriefingCard() {
         </p>
       )}
 
-      {state.kind === "ready" && !isEmpty(state.briefing) && (
-        <div className="mt-5 space-y-6">
-          <p data-testid="briefing-headline" className="text-base font-bold text-[var(--text-primary)]">{state.briefing.headline}</p>
-
-          <dl data-testid="briefing-metrics" className="grid grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">
-            {state.briefing.sections.metrics.map((l) => (
-              <div key={l.key} className="min-w-0">
-                <dt className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">{l.label}</dt>
-                <dd className="text-sm font-semibold text-[var(--text-primary)]">{l.value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <div>
-            <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.2em] text-[var(--text-secondary)]">
-              <AlertTriangle className="h-3.5 w-3.5 text-amber-500" /> Alertas prioritarias
-            </h3>
-            {state.briefing.sections.alerts.length === 0 ? (
-              <p className="text-sm text-[var(--text-secondary)]">Ninguna.</p>
-            ) : (
-              <ul data-testid="briefing-alerts" className="space-y-2">
-                {state.briefing.sections.alerts.map((a, i) => (
-                  <li key={i} className={cn("rounded-xl border-l-4 bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)]", a.severity === "high" ? "border-[var(--destructive)]" : "border-amber-500")}>
-                    {a.text}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          <div>
-            <h3 className="mb-2 text-[11px] font-black uppercase tracking-[0.2em] text-[var(--text-secondary)]">Acciones recomendadas</h3>
-            <ul data-testid="briefing-actions" className="list-disc space-y-1.5 pl-5 text-sm text-[var(--text-primary)]">
-              {state.briefing.sections.actions.map((a, i) => (
-                <li key={i}>{a.text}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      )}
+      {state.kind === "ready" && !isEmpty(state.briefing) && <BriefingBody briefing={state.briefing} />}
     </section>
+  );
+}
+
+const SEVERITY = {
+  high: { tone: "bad" as Tone, label: "Alta" },
+  medium: { tone: "warn" as Tone, label: "Media" },
+};
+
+function SectionTitle({ children, count }: { children: React.ReactNode; count?: number }) {
+  return (
+    <h3 className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+      {children}
+      {count !== undefined && <span className="rounded-full bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] tabular-nums text-[var(--text-primary)]">{count}</span>}
+    </h3>
+  );
+}
+
+function BriefingBody({ briefing }: { briefing: Briefing }) {
+  const { metrics, alerts, actions } = briefing.sections;
+  const worst: Tone = alerts.some((a) => a.severity === "high") ? "bad" : alerts.length > 0 ? "warn" : "good";
+  const W = TONE[worst];
+  return (
+    <div className="mt-5 space-y-6">
+      <p data-testid="briefing-headline" className={cn("flex items-center gap-3 rounded-2xl px-4 py-3 text-base font-bold", W.chip)}>
+        <W.icon className="h-5 w-5 shrink-0" aria-hidden />
+        <span>{briefing.headline}</span>
+      </p>
+
+      <ul data-testid="briefing-metrics" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {metrics.map((l) => {
+          const t = TONE[l.tone ?? "neutral"];
+          return (
+            <li key={l.key} className="relative min-w-0 overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-4 pl-5">
+              <span className={cn("absolute inset-y-0 left-0 w-1.5", t.bar)} aria-hidden />
+              <p className="flex items-start justify-between gap-2 text-xs font-semibold leading-snug text-[var(--text-secondary)]">
+                <span className="min-w-0">{l.label}</span>
+                <t.icon className={cn("mt-0.5 h-4 w-4 shrink-0", t.chip.split(" ")[1])} aria-label={t.label} role="img" />
+              </p>
+              <p className="mt-2 truncate text-2xl font-bold tabular-nums leading-none text-[var(--text-primary)] sm:text-3xl">{l.figure ?? l.value}</p>
+              <p className="mt-1.5 text-xs text-[var(--text-secondary)]">{l.detail ?? ""}</p>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div>
+          <SectionTitle count={alerts.length}>Requiere atención</SectionTitle>
+          {alerts.length === 0 ? (
+            <p className="flex items-center gap-2 rounded-xl bg-[var(--state-confirmed-bg)] px-3 py-2 text-sm font-semibold text-[var(--state-confirmed-text)]">
+              <TONE.good.icon className="h-4 w-4" aria-hidden /> Todo en orden, sin alertas.
+            </p>
+          ) : (
+            <ul data-testid="briefing-alerts" className="space-y-2">
+              {alerts.map((a, i) => {
+                const sv = SEVERITY[a.severity];
+                const t = TONE[sv.tone];
+                const body = (
+                  <>
+                    <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide", t.chip)}>
+                      <t.icon className="h-3 w-3" aria-hidden /> {sv.label}
+                    </span>
+                    <span className="min-w-0 flex-1 text-sm text-[var(--text-primary)]">{a.text}</span>
+                    {a.href && <ArrowRight className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden />}
+                  </>
+                );
+                const cls = "flex min-h-11 items-start gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2.5";
+                return (
+                  <li key={i}>
+                    {a.href ? (
+                      <Link href={a.href} className={cn(cls, "transition-colors hover:bg-[var(--bg-card-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand-accent)]")}>{body}</Link>
+                    ) : (
+                      <div className={cls}>{body}</div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
+        <div>
+          <SectionTitle count={actions.length}>Qué hacer ahora</SectionTitle>
+          <ol data-testid="briefing-actions" className="space-y-2">
+            {actions.map((a, i) => {
+              const body = (
+                <>
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--brand-accent-bg)] text-xs font-bold tabular-nums text-[var(--brand-accent-text)]">{i + 1}</span>
+                  <span className="min-w-0 flex-1 text-sm text-[var(--text-primary)]">{a.text}</span>
+                  {a.href && <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[var(--brand-accent)]">Abrir <ArrowRight className="h-3.5 w-3.5" aria-hidden /></span>}
+                </>
+              );
+              const cls = "flex min-h-11 items-start gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2.5";
+              return (
+                <li key={i}>
+                  {a.href ? (
+                    <Link href={a.href} className={cn(cls, "transition-colors hover:bg-[var(--bg-card-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--brand-accent)]")}>{body}</Link>
+                  ) : (
+                    <div className={cls}>{body}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </div>
+    </div>
   );
 }

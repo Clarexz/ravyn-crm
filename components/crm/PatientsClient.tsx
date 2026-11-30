@@ -58,7 +58,7 @@ export default function PatientsClient({ patients }: { patients: Patient[] }) {
         body: JSON.stringify({ ...newPatient, source: "manual" }),
       });
       if (!res.ok) {
-        toast.error("Error al crear paciente");
+        toast.error(`Error al crear ${L.contact.singular.toLowerCase()}`);
         return;
       }
       toast.success(`${L.contact.singular} creado`);
@@ -139,7 +139,7 @@ export default function PatientsClient({ patients }: { patients: Patient[] }) {
         {filtered.length === 0 ? (
           <div className="bg-[var(--bg-card)] border border-[var(--border-default)] rounded-[32px] py-24 text-center shadow-sm transition-all">
             <p className="text-sm text-[var(--text-secondary)] font-black uppercase tracking-widest opacity-40">
-              {search.length >= 2 ? "No se encontraron resultados" : "Aún no tienes pacientes"}
+              {search.length >= 2 ? "No se encontraron resultados" : `Aún no tienes ${L.contact.plural.toLowerCase()}`}
             </p>
           </div>
         ) : (
@@ -218,7 +218,7 @@ export default function PatientsClient({ patients }: { patients: Patient[] }) {
                 type="email"
                 value={newPatient.email}
                 onChange={(e) => setNewPatient((p) => ({ ...p, email: e.target.value }))}
-                placeholder="paciente@correo.com"
+                placeholder="correo@ejemplo.com"
                 className="h-12 text-sm bg-[var(--bg-input)] border border-[var(--border-default)] rounded-2xl font-bold px-5 text-[var(--text-primary)] transition-all"
               />
             </div>

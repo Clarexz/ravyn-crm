@@ -2,32 +2,30 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bot, Clock, Send, Wrench } from "lucide-react";
+import { notFound } from "next/navigation";
+import { ArrowLeft, Loader2, Mic, MicOff, Send, Wrench } from "lucide-react";
+import { useSpeechToText } from "@/components/crm/agents/useSpeechToText";
+import { useTenant } from "@/components/crm/TenantProvider";
+import { ChoiceCardView } from "@/components/crm/agents/ChoiceCardView";
+import { InlineApproval } from "@/components/crm/agents/InlineApproval";
+import { AGENT_ICONS } from "@/components/crm/agents/agentIcons";
+import type { ChatCard } from "@/lib/agents/chatCards";
+import { findCatalogEntry } from "@/lib/agents/catalog";
 import { notifyAgentsChanged, agentMeta } from "@/lib/agents/ui";
 import { cn } from "@/lib/utils";
 
 type ToolTrace = { name: string; ok: boolean; errorCode?: string; pending?: { actionId: string; summary: string } };
 type Message =
   | { id: number; from: "user"; text: string }
-  | { id: number; from: "agent"; agent: string; text: string; tools: ToolTrace[]; disabled?: boolean; error?: boolean };
+  | { id: number; from: "agent"; agent: string; text: string; tools: ToolTrace[]; cards?: ChatCard[]; disabled?: boolean; error?: boolean };
 
-const SUGGESTIONS = [
-  "Cotiza un blanqueamiento con 20% de descuento para Mariana Vega",
-  "Agenda una limpieza para Carlos Mendoza manana",
-  "Dame el resumen de la semana",
-  "Dale seguimiento a los prospectos sin respuesta",
-  "Hola, soy un paciente nuevo",
-];
-
-export function ChatClient() {
+export function ChatClient({ agentId }: { agentId: string }) {
+  const { labels } = useTenant();
+  const entry = findCatalogEntry(labels, agentId);
+  if (!entry) notFound();
+  const Icon = AGENT_ICONS[entry.id];
   const [messages, setMessages] = useState<Message[]>([
-    {
-      id: 0,
-      from: "agent",
-      agent: "orchestrator",
-      text: "Hola, soy el orquestador. Dime que necesitas y lo paso al agente indicado. Las acciones sensibles quedan en la bandeja para tu aprobacion.",
-      tools: [],
-    },
+    { id: 0, from: "agent", agent: entry.id, text: entry.greeting, tools: [] },
   ]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,9 +36,37 @@ export function ChatClient() {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, busy]);
 
+  const dictationBase = useRef("");
+  const dictated = useRef("");
+  const sendRef = useRef<(text: string) => Promise<void>>(async () => {});
+  const speech = useSpeechToText(
+    (text) => {
+      const base = dictationBase.current;
+      dictated.current = `${base}${base && text ? " " : ""}${text}`.slice(0, 2000);
+      setInput(dictated.current);
+    },
+    () => {
+      // 3 s sin voz: se envía lo dictado; si no hubo nada, solo se detiene.
+      const text = dictated.current.trim();
+      if (text) void sendRef.current(text);
+      else speech.abort();
+    },
+  );
+  const toggleMic = () => {
+    if (speech.listening) {
+      speech.stop();
+      return;
+    }
+    dictationBase.current = input.trim();
+    dictated.current = dictationBase.current;
+    speech.start();
+  };
+
   const send = async (text: string) => {
     const clean = text.trim();
     if (!clean || busy) return;
+    speech.abort();
+    dictated.current = "";
     setMessages((m) => [...m, { id: idRef.current++, from: "user", text: clean }]);
     setInput("");
     setBusy(true);
@@ -48,42 +74,58 @@ export function ChatClient() {
       const res = await fetch("/api/agents/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: clean }),
+        body: JSON.stringify({ text: clean, agent: entry.id }),
       });
       const body = (await res.json().catch(() => ({}))) as {
         agent?: string;
         reply?: string;
         tools?: ToolTrace[];
+        cards?: ChatCard[];
         disabled?: boolean;
         error?: string;
       };
       if (!res.ok || !body.reply) {
         setMessages((m) => [
           ...m,
-          { id: idRef.current++, from: "agent", agent: "orchestrator", text: body.error ?? "No pude procesar la peticion. Intenta de nuevo.", tools: [], error: true },
+          { id: idRef.current++, from: "agent", agent: entry.id, text: body.error ?? "No pude procesar la peticion. Intenta de nuevo.", tools: [], error: true },
         ]);
       } else {
         setMessages((m) => [
           ...m,
-          { id: idRef.current++, from: "agent", agent: body.agent ?? "orchestrator", text: body.reply!, tools: body.tools ?? [], disabled: body.disabled },
+          { id: idRef.current++, from: "agent", agent: body.agent ?? "orchestrator", text: body.reply!, tools: body.tools ?? [], cards: body.cards ?? [], disabled: body.disabled },
         ]);
         if ((body.tools ?? []).some((t) => t.pending)) notifyAgentsChanged();
       }
     } catch {
       setMessages((m) => [
         ...m,
-        { id: idRef.current++, from: "agent", agent: "orchestrator", text: "Sin conexion con el servidor. Intenta de nuevo.", tools: [], error: true },
+        { id: idRef.current++, from: "agent", agent: entry.id, text: "Sin conexion con el servidor. Intenta de nuevo.", tools: [], error: true },
       ]);
     } finally {
       setBusy(false);
     }
   };
 
+  sendRef.current = send;
+
   return (
     <div className="flex h-[calc(100dvh-20rem)] min-h-[28rem] flex-col rounded-3xl border border-[var(--border-default)] bg-[var(--bg-card)]">
-      <div className="flex items-center gap-2 border-b border-[var(--border-default)] px-5 py-3">
-        <Bot className="h-4 w-4 text-[var(--brand-accent)]" aria-hidden />
-        <p className="text-sm font-bold text-[var(--text-primary)]">Chat con el equipo de agentes</p>
+      <div className="flex items-center gap-3 border-b border-[var(--border-default)] px-3 py-2.5 sm:px-4">
+        <Link
+          href="/agents"
+          data-testid="chat-back"
+          className="flex min-h-[2.75rem] shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-card-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-accent)]"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden />
+          <span>Volver a agentes</span>
+        </Link>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl" style={{ background: `${entry.color}22`, color: entry.color }}>
+          <Icon className="h-4 w-4" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <h2 className="truncate text-sm font-black text-[var(--text-primary)]">{entry.label}</h2>
+          <p className="hidden truncate text-xs text-[var(--text-secondary)] sm:block">{entry.description}</p>
+        </div>
       </div>
 
       <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-5" aria-live="polite" data-testid="chat-log">
@@ -126,27 +168,18 @@ export function ChatClient() {
               {m.tools
                 .filter((t) => t.pending)
                 .map((t) => (
-                  <div
-                    key={t.pending!.actionId}
-                    data-testid="pending-card"
-                    className="mt-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3"
-                  >
-                    <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                      <Clock className="h-3.5 w-3.5" aria-hidden /> Accion en espera de aprobacion
-                    </p>
-                    <p className="mt-1 text-sm text-[var(--text-primary)]">{t.pending!.summary}</p>
-                    <Link href="/agents/inbox" className="mt-2 inline-block text-xs font-bold text-[var(--brand-accent)] hover:underline">
-                      Revisar en la bandeja
-                    </Link>
-                  </div>
+                  <InlineApproval key={t.pending!.actionId} actionId={t.pending!.actionId} summary={t.pending!.summary} />
                 ))}
+              {(m.cards ?? []).map((c) => (
+                <ChoiceCardView key={c.id} card={c} disabled={busy} onConfirm={(text) => void send(text)} />
+              ))}
             </div>
           ),
         )}
         {busy && (
           <div data-testid="chat-typing" className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
             <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--brand-accent)]" />
-            Los agentes estan trabajando...
+            El agente está trabajando...
           </div>
         )}
         <div ref={endRef} />
@@ -154,13 +187,13 @@ export function ChatClient() {
 
       <div className="border-t border-[var(--border-default)] p-3 sm:p-4">
         <div className="mb-3 flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
-          {SUGGESTIONS.map((s) => (
+          {entry.suggestions.map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => send(s)}
               disabled={busy}
-              className="shrink-0 rounded-full border border-[var(--border-default)] px-3 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-card-hover)] disabled:opacity-50"
+              className="shrink-0 min-h-[2.75rem] rounded-full border border-[var(--border-default)] px-3 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-card-hover)] disabled:opacity-50"
             >
               {s}
             </button>
@@ -173,15 +206,46 @@ export function ChatClient() {
           }}
           className="flex gap-2"
         >
-          <input
-            data-testid="chat-input"
-            value={input}
-            maxLength={2000}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Escribe una peticion para tus agentes..."
-            aria-label="Mensaje para los agentes"
-            className="min-w-0 flex-1 rounded-2xl border border-[var(--border-default)] bg-transparent px-4 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-accent)]"
-          />
+          <div className="relative min-w-0 flex-1">
+            <input
+              data-testid="chat-input"
+              value={input}
+              maxLength={2000}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={speech.listening ? "" : `Escribe una petición para ${entry.label}...`}
+              aria-label={`Mensaje para ${entry.label}`}
+              className={cn(
+                "w-full rounded-2xl border border-[var(--border-default)] bg-transparent px-4 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-accent)]",
+                speech.listening && "border-red-500 pr-32",
+              )}
+            />
+            {speech.listening && (
+              <span
+                data-testid="chat-listening"
+                role="status"
+                className="pointer-events-none absolute right-4 top-1/2 flex -translate-y-1/2 items-center gap-2 text-sm font-bold text-red-500"
+              >
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                Escuchando
+              </span>
+            )}
+          </div>
+          {speech.supported && (
+            <button
+              type="button"
+              data-testid="chat-mic"
+              onClick={toggleMic}
+              disabled={busy}
+              aria-pressed={speech.listening}
+              aria-label={speech.listening ? "Detener dictado" : "Dictar mensaje"}
+              className={cn(
+                "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[var(--border-default)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-card-hover)] disabled:opacity-50",
+                speech.listening && "animate-pulse border-red-500 bg-red-500/10 text-red-500",
+              )}
+            >
+              {speech.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+            </button>
+          )}
           <button
             type="submit"
             data-testid="chat-send"
@@ -192,6 +256,11 @@ export function ChatClient() {
             <Send className="h-4 w-4" />
           </button>
         </form>
+        {speech.error && (
+          <p role="alert" className="mt-2 text-xs text-red-500">
+            {speech.error}
+          </p>
+        )}
       </div>
     </div>
   );

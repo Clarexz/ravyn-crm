@@ -12,7 +12,7 @@ beforeEach(() => {
 });
 afterEach(() => w.dispose());
 
-const GUEST = "Hugo Cardenas Lima";
+const GUEST = "Hugo Cárdenas Lima";
 const reserve = (party: number, date = "2026-10-16") => `Reserva una mesa para ${party} personas a nombre de ${GUEST} el ${date}`;
 const bookingsOf = (guest = GUEST) => w.rows("bookings").filter((b) => b.contact_id === w.contactByName(guest).id);
 
@@ -27,7 +27,7 @@ describe("Escenario Restaurante", () => {
     expect(r.body.tools.map((t) => t.name)).toEqual(["search_contact", "check_availability", "create_booking"]);
     const pending = r.body.tools[2].pending;
     expect(pending?.summary).toMatch(/12 personas/);
-    expect(r.body.reply).toMatch(/espera de aprobacion/);
+    expect(r.body.reply).toMatch(/espera de aprobaci[oó]n/);
     expect(bookingsOf()).toHaveLength(countBefore); // aun no existe
 
     // Bandeja: la accion esta marcada como critica, con el motivo del limite y el numero de comensales.
@@ -77,7 +77,7 @@ describe("Escenario Restaurante", () => {
     setAutonomy(w, "autonomous");
     const r = await w.chat(reserve(4));
     expect(r.body.tools.at(-1)).toMatchObject({ name: "create_booking", ok: true });
-    expect(r.body.reply).toMatch(/Agende la reservacion/);
+    expect(r.body.reply).toMatch(/agend[eé] la reservaci[oó]n/i);
     const acts = await w.activities(w.contactByName(GUEST).id as string);
     expect(acts.some((a) => a.title === "Cita agendada por agente" && a.performed_by_type === "agent")).toBe(true);
   });
@@ -95,6 +95,6 @@ describe("Escenario Restaurante", () => {
   it("la regla del limite esta en el paquete de industria que ve el agente (misma cifra)", async () => {
     const { packFor } = await import("@/lib/industry/packs");
     const rules = packFor("restaurant").agent.rules.join(" ");
-    expect(rules).toContain(`mas de ${PARTY_SIZE_APPROVAL_THRESHOLD} comensales`);
+    expect(rules).toContain(`más de ${PARTY_SIZE_APPROVAL_THRESHOLD} comensales`);
   });
 });

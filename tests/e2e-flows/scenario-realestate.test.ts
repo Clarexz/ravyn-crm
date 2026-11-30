@@ -123,7 +123,7 @@ describe("Escenario Inmobiliario", () => {
     for (const o of w.rows("opportunities")) w.db.updateRow("opportunities", o, { stage: "won", closed_at: w.clock.toISOString() });
     const r = await w.chat(MESSAGE);
     expect(r.body.tools.map((t) => t.name)).toEqual(["find_stale_opportunities"]);
-    expect(r.body.reply).toMatch(/Todo al dia/);
+    expect(r.body.reply).toMatch(/Todo al d[ií]a/);
   });
 
   it("un prospecto sin asesor genera la tarea sin asignar (no inventa responsable)", async () => {

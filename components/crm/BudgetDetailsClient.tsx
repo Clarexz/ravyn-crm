@@ -24,6 +24,7 @@ import type { Budget, BudgetStatus } from "@/types/database";
 // PDF Libraries
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
+import { useTenant } from "@/components/crm/TenantProvider";
 
 interface BudgetDetailsClientProps {
   budget: Budget;
@@ -38,6 +39,7 @@ const STATUS_CONFIG: Record<BudgetStatus, { label: string; className: string }> 
 };
 
 export function BudgetDetailsClient({ budget: initialBudget }: BudgetDetailsClientProps) {
+  const tenant = useTenant();
   const router = useRouter();
   const [budget, setBudget] = useState<Budget>(initialBudget);
   const [isUpdating, setIsUpdating] = useState(false);
@@ -224,7 +226,7 @@ export function BudgetDetailsClient({ budget: initialBudget }: BudgetDetailsClie
                        <Receipt className="w-6 h-6 text-white" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-black text-slate-900 uppercase">Clínica Dental Premium</h3>
+                      <h3 className="text-lg font-black text-slate-900 uppercase">{tenant.organizationName}</h3>
                       <p className="text-[10px] text-slate-400 font-bold uppercase">Guadalajara, Jalisco</p>
                     </div>
                  </div>

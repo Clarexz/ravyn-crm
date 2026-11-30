@@ -51,7 +51,7 @@ describe("Escenario Clinica Medica", () => {
     expect(cancel.body.tools.map((t) => t.name)).toEqual(["search_contact", "cancel_booking"]);
     const cancelPending = cancel.body.tools[1].pending;
     expect(cancelPending).toBeTruthy();
-    expect(cancel.body.reply).toMatch(/espera de aprobacion/);
+    expect(cancel.body.reply).toMatch(/espera de aprobaci[oó]n/);
     expect(w.rows("bookings").find((b) => b.id === created!.id)?.status).toBe("pending"); // sigue viva
 
     w.login("staff");

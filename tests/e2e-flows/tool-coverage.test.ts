@@ -70,7 +70,7 @@ const FLOWS: FlowCase[] = [
     llm: "demo",
     verify: (w, run) => {
       expect(run.tools.map((t) => t.name)).toEqual(["search_contact"]);
-      expect(run.reply).toMatch(/ya esta registrado/);
+      expect(run.reply).toMatch(/ya est[aá] registrado/);
       expect(w.rows("contacts").filter((c) => c.full_name === "Mariana Vega Torres")).toHaveLength(1);
     },
   },
@@ -118,6 +118,19 @@ const FLOWS: FlowCase[] = [
     verify: (w) => {
       const created = w.rows("opportunities").find((o) => o.title === "Propuesta para Mariana Vega Torres");
       expect(created).toMatchObject({ organization_id: A, contact_id: mariana(w).id, value: 5000, stage: "lead" });
+    },
+  },
+  {
+    id: "ventas: cotizacion con servicio del catalogo y descuento critico",
+    covers: ["search_contact", "search_catalog", "create_opportunity"],
+    agent: "sales",
+    message: () => "Cotiza un blanqueamiento con 20% de descuento para Mariana Vega Torres",
+    llm: "demo",
+    approve: true,
+    verify: (w) => {
+      const created = w.rows("opportunities").find((o) => o.title === "Propuesta de Blanqueamiento dental para Mariana Vega Torres");
+      expect(created).toMatchObject({ organization_id: A, contact_id: mariana(w).id, value: itemOf(w, "Blanqueamiento dental").price });
+      expect(String(created!.notes)).toContain("20%");
     },
   },
   {
@@ -278,9 +291,9 @@ describe("Cobertura: cada herramienta del catalogo tiene un flujo completo", () 
     }
   });
 
-  it("el catalogo no cambio de tamano sin actualizar la matriz (16 herramientas)", () => {
-    expect(TOOL_NAMES).toHaveLength(16);
-    expect(Object.keys(TOOL_REGISTRY)).toHaveLength(16);
+  it("el catalogo no cambio de tamano sin actualizar la matriz (17 herramientas)", () => {
+    expect(TOOL_NAMES).toHaveLength(17);
+    expect(Object.keys(TOOL_REGISTRY)).toHaveLength(17);
   });
 
   for (const f of FLOWS) {
@@ -395,6 +408,13 @@ const PROBES: Record<ToolName, (world: World, ids: Ids) => Promise<void>> = {
     const data = (a as { data: { contacts: { total: number }; opportunities: { by_stage: Record<string, number> } } }).data;
     expect(data.contacts.total).toBe(world.rows("contacts", B).length);
     expect(Object.values(data.opportunities.by_stage).reduce((x, y) => x + y, 0)).toBe(world.rows("opportunities", B).length);
+  },
+  search_catalog: async (world, ids) => {
+    const a = await attackAsB(world, "search_catalog", { limit: 20 });
+    expect(a.outcome).toBe("ok");
+    const text = JSON.stringify(a);
+    for (const i of world.rows("items", A)) expect(text).not.toContain(String(i.id));
+    expect(ids.item.name).toBeTruthy();
   },
   generate_briefing: async (world) => {
     const a = await attackAsB(world, "generate_briefing", { days: 90 });

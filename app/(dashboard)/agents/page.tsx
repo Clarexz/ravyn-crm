@@ -1,5 +1,5 @@
-import { ChatClient } from "@/components/crm/agents/ChatClient";
+import { AgentsGrid } from "@/components/crm/agents/AgentsGrid";
 
 export default function AgentsPage() {
-  return <ChatClient />;
+  return <AgentsGrid />;
 }

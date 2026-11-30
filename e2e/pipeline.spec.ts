@@ -39,7 +39,7 @@ async function dragTo(page: Page, id: string, stage: string) {
 
 test.describe("Pipeline Kanban (Fase 5)", () => {
   test.afterEach(async ({ request, context }) => {
-    await context.clearCookies();
+    await context.clearCookies({ name: "ravyn_demo_role" });
     await setIndustry(request, "health");
   });
 
@@ -134,7 +134,7 @@ test.describe("Pipeline Kanban (Fase 5)", () => {
     await cardOf(page, card.id).getByTestId("card-move").selectOption("proposal");
     await expect(page.getByTestId("column-proposal").locator(`[data-card-id="${card.id}"]`)).toBeVisible();
     await expect.poll(async () => (await board(page.request)).cards.find((c) => c.id === card.id)?.stage).toBe("proposal");
-    await context.clearCookies();
+    await context.clearCookies({ name: "ravyn_demo_role" });
     await moveApi(request, card.id, "negotiation");
   });
 

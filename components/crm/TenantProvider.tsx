@@ -18,8 +18,9 @@ const lower = (s: string): string => s.toLowerCase();
 
 // Atajos de vocabulario: t.contact.plural, t.booking.singular, etc.
 export function useLabels() {
-  const { labels } = useTenant();
+  const { labels, copy } = useTenant();
   return {
+    copy,
     contact: labels.contact,
     booking: labels.booking,
     item: labels.item,

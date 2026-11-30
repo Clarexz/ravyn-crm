@@ -136,7 +136,7 @@ describe("IND-01: cambiar la industria altera menu, etiquetas y datos", () => {
     await patch({ industry: "health" });
     expect(rowsOf("contacts", DEMO_ORG_ID).map((c) => c.id)).toEqual(healthContacts);
     expect(rowsOf("budgets", DEMO_ORG_ID).length).toBe(healthBudgets);
-    expect((await schema()).organization_name).toBe("Clinica Demo");
+    expect((await schema()).organization_name).toBe("Clínica Demo");
     await patch({ industry: "restaurant" });
     expect(rowsOf("contacts", DEMO_ORG_ID).some((c) => c.full_name === "Nuevo Comensal")).toBe(true);
     // Ninguna fila queda duplicada entre giros.
@@ -182,4 +182,24 @@ describe("IND-01: cambiar la industria altera menu, etiquetas y datos", () => {
     login("admin", DEMO_OTHER_ORG_ID);
     expect((await schema()).timezone).toBe("America/Monterrey");
   });
+});
+
+describe("IND-05: ningun giro conserva datos de otro (sin restos dentales)", () => {
+  const DENTAL = /dental|dentist|ortodon|endodon|blanqueamiento|limpieza|radiograf|paciente|brackets|implante|carillas|clinic/i;
+  const textOf = (r: Record<string, unknown>) => JSON.stringify(r);
+
+  for (const industry of ["restaurant", "real_estate", "professional_services"] as const) {
+    it(`${industry}: servicios, actividades, acciones y presupuestos son del giro`, () => {
+      switchDemoVertical(db, DEMO_ORG_ID, industry);
+      for (const table of ["items", "activities", "agent_actions", "opportunities", "contacts", "bookings", "budget_services"]) {
+        for (const row of rowsOf(table, DEMO_ORG_ID)) {
+          // "Clinica Paredes" es un cliente de la firma de servicios profesionales; "limpieza" no aparece en ningun otro caso.
+          const txt = textOf(row).replace(/Clínica Paredes/g, "");
+          expect(txt, `${table}: ${txt.slice(0, 120)}`).not.toMatch(DENTAL);
+        }
+      }
+      expect(rowsOf("agent_actions", DEMO_ORG_ID).length).toBeGreaterThanOrEqual(2);
+      expect(rowsOf("activities", DEMO_ORG_ID).some((a) => a.type === "task" && a.status === "pending")).toBe(true);
+    });
+  }
 });

@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { useLabels } from "@/components/crm/TenantProvider";
 import { ActivityTimeline } from "@/components/crm/ActivityTimeline";
 import { AppointmentStatusBadge } from "@/components/crm/AppointmentStatusBadge";
 import type { Patient, Appointment } from "@/types/database";
@@ -28,6 +29,7 @@ const SOURCE_CONFIG: Record<Patient["source"], { label: string; className: strin
 };
 
 export function PatientProfileClient({ patient: initialPatient, appointments }: PatientProfileClientProps) {
+  const L = useLabels();
   const router = useRouter();
   const [patient, setPatient] = useState(initialPatient);
   const [isEditing, setIsEditing] = useState(false);
@@ -147,10 +149,10 @@ export function PatientProfileClient({ patient: initialPatient, appointments }: 
           <div className="bg-[var(--sidebar-bg)] dark:bg-[#0F2035] border border-white/5 dark:border-white/10 rounded-[32px] p-5 shadow-2xl text-white transition-all">
             <h2 className="text-[10px] font-black text-white/40 dark:text-[var(--text-secondary)] uppercase tracking-[0.2em] mb-4 transition-colors">Próxima acción</h2>
             <div className="bg-white/5 rounded-2xl p-4 border border-white/10">
-              <p className="text-[13px] font-bold leading-relaxed text-white/70 italic transition-colors">&quot;Planear recordatorio automático de limpieza para el próximo mes&quot;</p>
+              <p className="text-[13px] font-bold leading-relaxed text-white/70 italic transition-colors">&quot;{L.copy.nextActionText}&quot;</p>
             </div>
             <Button className="w-full mt-4 bg-[#0284C7] dark:bg-transparent dark:border-2 dark:border-[#38BDF8] dark:text-[#38BDF8] text-white hover:opacity-90 rounded-xl font-black text-[10px] transition-all shadow-lg shadow-blue-500/20">
-              Crear alerta
+              {L.copy.nextActionButton}
             </Button>
           </div>
         </div>
@@ -161,7 +163,7 @@ export function PatientProfileClient({ patient: initialPatient, appointments }: 
           <div className="bg-[var(--bg-card)] border border-[var(--border-default)] dark:border-white/5 rounded-[40px] p-8 md:p-10 shadow-sm relative overflow-hidden transition-colors">
             <div className="mb-8">
               <h2 className="text-xl font-bold text-[var(--text-primary)] tracking-tight transition-colors">Información detallada</h2>
-              <p className="text-sm text-[var(--text-secondary)] font-medium mt-1 transition-colors">Expediente y datos personales</p>
+              <p className="text-sm text-[var(--text-secondary)] font-medium mt-1 transition-colors">{L.copy.contactRecordSubtitle}</p>
             </div>
 
             {isEditing ? (
@@ -191,13 +193,13 @@ export function PatientProfileClient({ patient: initialPatient, appointments }: 
                   />
                 </div>
                 <div className="md:col-span-2 space-y-2">
-                  <Label className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest transition-colors">Notas Clínicas</Label>
+                  <Label className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest transition-colors">{L.copy.contactNotesLabel}</Label>
                   <Textarea 
                     value={values.notes}
                     onChange={(e) => setValues(v => ({ ...v, notes: e.target.value }))}
                     rows={4}
                     className="bg-[var(--bg-input)] border border-[var(--border-default)] rounded-3xl font-medium p-6 resize-none text-[var(--text-primary)] transition-all"
-                    placeholder="Escribe observaciones clínicas, alergias o historial..."
+                    placeholder={L.copy.contactNotesPlaceholder}
                   />
                 </div>
               </div>
@@ -217,7 +219,7 @@ export function PatientProfileClient({ patient: initialPatient, appointments }: 
                 <div className="space-y-3">
                   <div className="flex items-center gap-3">
                     <div className="w-1 h-4 bg-[var(--brand-accent)] rounded-full transition-colors" />
-                    <h3 className="text-xs font-black text-[var(--text-primary)] uppercase tracking-widest opacity-80 transition-colors">Notas del expediente</h3>
+                    <h3 className="text-xs font-black text-[var(--text-primary)] uppercase tracking-widest opacity-80 transition-colors">{L.copy.contactNotesHistory}</h3>
                   </div>
                   <div className={cn(
                     "bg-[var(--bg-page)] rounded-[24px] border border-[var(--border-default)] dark:border-white/5 overflow-y-auto no-scrollbar transition-all",
@@ -236,8 +238,8 @@ export function PatientProfileClient({ patient: initialPatient, appointments }: 
           <div className="bg-[var(--bg-card)] border border-[var(--border-default)] dark:border-white/5 rounded-[40px] p-8 md:p-10 shadow-sm transition-colors">
             <div className="mb-8 flex items-center justify-between">
               <div>
-                <h2 className="text-xl font-bold text-[var(--text-primary)] tracking-tight transition-colors">Historial de citas</h2>
-                <p className="text-sm text-[var(--text-secondary)] font-medium mt-1 transition-colors">Cronología de tratamientos y visitas</p>
+                <h2 className="text-xl font-bold text-[var(--text-primary)] tracking-tight transition-colors">{L.copy.bookingHistoryTitle}</h2>
+                <p className="text-sm text-[var(--text-secondary)] font-medium mt-1 transition-colors">{L.copy.bookingHistorySubtitle}</p>
               </div>
               <Badge className="bg-[var(--bg-page)] text-[var(--text-primary)] border-[var(--border-default)] dark:border-white/5 px-4 py-1.5 rounded-full text-xs font-black transition-colors shadow-sm">
                 {appointments.length} total
@@ -247,7 +249,7 @@ export function PatientProfileClient({ patient: initialPatient, appointments }: 
             <div className="space-y-3">
               {appointments.length === 0 ? (
                 <div className="py-16 text-center bg-[var(--bg-page)] rounded-[32px] border border-[var(--border-default)] border-dashed transition-colors">
-                  <p className="text-sm text-[var(--text-secondary)] font-black uppercase tracking-widest opacity-40">Sin citas registradas</p>
+                  <p className="text-sm text-[var(--text-secondary)] font-black uppercase tracking-widest opacity-40">Sin {L.booking.plural.toLowerCase()} registradas</p>
                 </div>
               ) : (
                 appointments.map((apt) => (
@@ -270,7 +272,7 @@ export function PatientProfileClient({ patient: initialPatient, appointments }: 
                           <span className="w-1 h-1 rounded-full bg-[var(--text-muted)] opacity-30" />
                           <div className="flex items-center gap-1">
                             <Tag className="w-2.5 h-3 text-[var(--brand-accent)]" />
-                            <span className="text-[10px] text-[var(--brand-accent)] font-black uppercase tracking-widest">{apt.service ?? "Consulta"}</span>
+                            <span className="text-[10px] text-[var(--brand-accent)] font-black uppercase tracking-widest">{apt.service ?? L.copy.defaultItemName}</span>
                           </div>
                         </div>
                       </div>

@@ -35,6 +35,7 @@ import type { Patient, Service, BudgetMember, BudgetMemberRelationship, BudgetSe
 // PDF Libraries
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
+import { useLabels, useTenant } from "@/components/crm/TenantProvider";
 
 interface NewBudgetFlowProps {
   organizationId: string;
@@ -48,6 +49,8 @@ const STEPS = [
 ];
 
 export function NewBudgetFlow({ services }: NewBudgetFlowProps) {
+  const L = useLabels();
+  const tenant = useTenant();
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [isSaving, setIsSaving] = useState(false);
@@ -314,13 +317,13 @@ export function NewBudgetFlow({ services }: NewBudgetFlowProps) {
 
                 <div className="space-y-6">
                    <div className="space-y-3 relative">
-                      <Label className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest px-1 transition-colors">Buscar responsable en pacientes</Label>
+                      <Label className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest px-1 transition-colors">Buscar responsable en {L.contact.plural.toLowerCase()}</Label>
                       <div className="relative">
                         <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
                         <Input 
                           value={patientQuery}
                           onChange={(e) => setPatientQuery(e.target.value)}
-                          placeholder="Nombre del paciente..."
+                          placeholder={`Nombre del ${L.contact.singular.toLowerCase()}...`}
                           className="h-12 bg-[var(--bg-input)] border border-[var(--border-default)] dark:border-white/5 rounded-2xl font-bold pl-11 pr-5 transition-all text-[var(--text-primary)]"
                         />
                       </div>
@@ -356,7 +359,7 @@ export function NewBudgetFlow({ services }: NewBudgetFlowProps) {
                       <div className="flex items-center justify-between">
                          <h3 className="text-[10px] font-black uppercase tracking-widest text-[var(--text-secondary)] transition-colors">O registrar manualmente</h3>
                          <div className="flex items-center gap-3">
-                            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-tighter transition-colors">Paciente nuevo</span>
+                            <span className="text-[10px] font-black text-[var(--text-muted)] uppercase tracking-tighter transition-colors">{L.contact.singular} nuevo</span>
                             <button
                               type="button"
                               onClick={() => setResponsible({...responsible, is_new: !responsible.is_new})}
@@ -409,7 +412,7 @@ export function NewBudgetFlow({ services }: NewBudgetFlowProps) {
                       <Textarea 
                         value={doctorNotes}
                         onChange={(e) => setDoctorNotes(e.target.value)}
-                        placeholder="Anotaciones sobre el plan de tratamiento..."
+                        placeholder="Anotaciones y condiciones de la propuesta..."
                         className="bg-[var(--bg-input)] border border-[var(--border-default)] dark:border-white/5 rounded-2xl p-5 min-h-[100px] resize-none font-medium text-[var(--text-primary)]"
                       />
                    </div>
@@ -479,7 +482,7 @@ export function NewBudgetFlow({ services }: NewBudgetFlowProps) {
                         {member.services.map((service, sIdx) => (
                           <div key={sIdx} className="grid grid-cols-12 gap-4 items-end group">
                              <div className="col-span-5 space-y-1.5">
-                                <Label className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest px-1 transition-colors">Servicio / Tratamiento</Label>
+                                <Label className="text-[9px] font-black text-[var(--text-muted)] uppercase tracking-widest px-1 transition-colors">{L.item.singular}</Label>
                                 <Select value={service.service_id} onValueChange={(v) => handleSelectCatalogService(member.id, sIdx, v)}>
                                    <SelectTrigger className="h-10 bg-[var(--bg-input)] border border-[var(--border-default)] dark:border-white/5 rounded-xl font-bold text-xs shadow-sm text-[var(--text-primary)] transition-all">
                                       <SelectValue placeholder="Elegir del catálogo..." />
@@ -633,7 +636,7 @@ export function NewBudgetFlow({ services }: NewBudgetFlowProps) {
                 <div className="flex justify-between items-start">
                    <div className="space-y-3">
                       <div className="text-[#0284C7] font-black text-xl tracking-tighter uppercase leading-none">
-                         Clínica Dental Premium
+                         {tenant.organizationName}
                       </div>
                       <div className="space-y-1">
                         <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">Sucursal Centro · Guadalajara, MX</p>
@@ -674,7 +677,7 @@ export function NewBudgetFlow({ services }: NewBudgetFlowProps) {
                         <table className="w-full">
                            <thead>
                               <tr className="text-[9px] font-black text-slate-300 uppercase tracking-widest text-left border-b border-slate-50">
-                                 <th className="pb-3 w-1/2">Tratamiento</th>
+                                 <th className="pb-3 w-1/2">{L.copy.itemColumn}</th>
                                  <th className="pb-3 text-center">Cant.</th>
                                  <th className="pb-3 text-right">Precio</th>
                                  <th className="pb-3 text-right">Subtotal</th>
@@ -766,7 +769,7 @@ export function NewBudgetFlow({ services }: NewBudgetFlowProps) {
                    <div className="grid grid-cols-2 gap-20 w-full">
                       <div className="space-y-4">
                          <div className="h-px bg-slate-200" />
-                         <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest text-center">Firma del Doctor</p>
+                         <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest text-center">Firma del responsable</p>
                       </div>
                       <div className="space-y-4">
                          <div className="h-px bg-slate-200" />
@@ -775,7 +778,7 @@ export function NewBudgetFlow({ services }: NewBudgetFlowProps) {
                    </div>
                 </div>
                 <div className="pt-4 flex justify-end">
-                   <p className="text-[9px] font-bold text-slate-300 italic">Documento generado vía Ravyn CRM Dental v1.0</p>
+                   <p className="text-[9px] font-bold text-slate-300 italic">Documento generado vía Ravyn CRM</p>
                 </div>
              </div>
           </div>

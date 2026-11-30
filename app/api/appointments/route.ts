@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
     .eq("organization_id", ctx.organizationId)
     .maybeSingle();
   if (!contact) {
-    return NextResponse.json({ error: "Paciente no encontrado" }, { status: 404 });
+    return NextResponse.json({ error: "Contacto no encontrado" }, { status: 404 });
   }
 
   if (body.service_id) {

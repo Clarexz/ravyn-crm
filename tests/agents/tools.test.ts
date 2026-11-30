@@ -23,6 +23,7 @@ const AGENT_FOR: Record<ToolName, AgentName> = {
   find_stale_opportunities: "follow_up",
   get_org_metrics: "analyst",
   generate_briefing: "analyst",
+  search_catalog: "sales",
 };
 
 let db: FakeDb;
@@ -73,7 +74,7 @@ describe("registro", () => {
 
 describe("entrada invalida (cada herramienta)", () => {
   const BAD: Record<ToolName, unknown[]> = {
-    search_contact: [{}, { query: "a" }, { query: "x".repeat(101) }, { query: "ok", limit: 0 }, { query: "ok", extra: 1 }],
+    search_contact: [{ query: "a" }, { has: "otra" }, { query: "x".repeat(101) }, { query: "ok", limit: 0 }, { query: "ok", extra: 1 }],
     create_contact: [{}, { full_name: "" }, { full_name: "A", email: "no-es-correo" }, { full_name: "A", phone: "abc" }, { full_name: "A", extra: 1 }],
     update_contact_notes: [{}, { contact_id: "no-uuid", note: "x" }, { contact_id: IDS.contactA1, note: "" }, { contact_id: IDS.contactA1, note: "x".repeat(2001) }],
     create_opportunity: [
@@ -101,6 +102,7 @@ describe("entrada invalida (cada herramienta)", () => {
     find_stale_opportunities: [{ days: 0 }, { days: 366 }, { limit: 51 }, { dias: 3 }],
     get_org_metrics: [{ days: 0 }, { days: 1000 }, { x: 1 }],
     generate_briefing: [{ days: 0 }, { days: 1000 }, { x: 1 }],
+    search_catalog: [{ query: "a" }, { limit: 0 }, { limit: 21 }, { x: 1 }],
   };
 
   for (const name of TOOL_NAMES) {
@@ -174,6 +176,43 @@ describe("contactos", () => {
     expect(notes.split("\n")).toHaveLength(2);
     await ok("update_contact_notes", { contact_id: IDS.contactA2, note: "Primera nota" });
     expect(rows("contacts").find((c) => c.id === IDS.contactA2)?.notes).toContain("Primera nota");
+  });
+});
+
+describe("lista de eleccion (sin query)", () => {
+  it("search_contact sin query lista los contactos de la organizacion y respeta el limite", async () => {
+    const all = await ok<{ count: number; contacts: FakeRow[] }>("search_contact", { limit: 20 });
+    expect(all.count).toBe(rows("contacts").filter((c) => c.organization_id === ORG_A).length);
+    expect(JSON.stringify(all)).not.toContain("Secreto de B");
+    const one = await ok<{ contacts: FakeRow[] }>("search_contact", { limit: 1 });
+    expect(one.contacts).toHaveLength(1);
+  });
+
+  it("has=booking deja solo a quienes tienen una cita proxima; has=opportunity, a quienes tienen oportunidades", async () => {
+    const withBooking = await ok<{ contacts: Array<FakeRow & { upcoming_bookings: unknown[] }> }>("search_contact", { has: "booking", limit: 20 });
+    expect(withBooking.contacts.length).toBeGreaterThan(0);
+    expect(withBooking.contacts.every((c) => c.upcoming_bookings.length > 0)).toBe(true);
+    const withOpp = await ok<{ contacts: Array<FakeRow & { opportunities: unknown[] }> }>("search_contact", { has: "opportunity", limit: 20 });
+    expect(withOpp.contacts.length).toBeGreaterThan(0);
+    expect(withOpp.contacts.every((c) => c.opportunities.length > 0)).toBe(true);
+  });
+});
+
+describe("catalogo", () => {
+  it("search_catalog lista el catalogo activo de la organizacion con id, nombre y precio", async () => {
+    const data = await ok<{ count: number; items: FakeRow[] }>("search_catalog", {});
+    expect(data.count).toBeGreaterThan(0);
+    expect(data.items.every((i) => typeof i.id === "string" && typeof i.name === "string" && "price" in i)).toBe(true);
+    const names = data.items.map((i) => i.name);
+    expect(names).not.toContain(rows("items").find((i) => i.id === IDS.itemAInactive)?.name);
+    expect(names).not.toContain(rows("items").find((i) => i.id === IDS.itemB1)?.name);
+    expect(db.writes).toBe(0);
+  });
+
+  it("search_catalog filtra por nombre sin distinguir mayusculas", async () => {
+    const first = String(rows("items").find((i) => i.id === IDS.itemA1)?.name);
+    const data = await ok<{ items: FakeRow[] }>("search_catalog", { query: first.slice(0, 4).toUpperCase() });
+    expect(data.items.map((i) => i.id)).toContain(IDS.itemA1);
   });
 });
 

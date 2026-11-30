@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -16,6 +16,8 @@ import {
   Receipt,
   Bot,
   KanbanSquare,
+  ArrowLeftRight,
+  ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -23,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { useTenant } from "@/components/crm/TenantProvider";
 import { buildNav } from "@/lib/industry/nav";
+import { isDemoMode, type DemoUser } from "@/lib/demo/config";
 
 const ICONS: Record<string, React.ElementType> = {
   dashboard: LayoutDashboard,
@@ -51,11 +54,55 @@ export function Sidebar({
   const [mobileOpen, setMobileOpen] = useState(false);
   const tenant = useTenant();
   const navItems = buildNav(tenant.modules);
+  // Demo: usuario actual y los de su negocio, para cambiar de usuario con un clic.
+  const [demo, setDemo] = useState<{ account: string; user: DemoUser; users: DemoUser[] } | null>(null);
+  const [switching, setSwitching] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isDemoMode()) return;
+    let alive = true;
+    fetch("/api/demo/session", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => alive && d?.account && setDemo(d))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const switchUser = async (u: DemoUser) => {
+    if (!demo || u.id === demo.user.id || switching) return;
+    setSwitching(u.id);
+    try {
+      const res = await fetch("/api/demo/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ account: demo.account, user: u.id }),
+      });
+      if (!res.ok) throw new Error("http");
+      // Recarga completa en la misma pagina: el rol cambia lo que se puede aprobar.
+      window.location.reload();
+    } catch {
+      setSwitching(null);
+    }
+  };
 
   const handleLogout = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
+    if (isDemoMode()) {
+      // Demo: olvidar la cuenta elegida (cookie httpOnly) y volver al selector.
+      await fetch("/api/demo/session", { method: "DELETE" }).catch(() => undefined);
+    } else {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+    }
+    setMobileOpen(false);
     router.push("/login");
+    router.refresh();
+  };
+
+  const switchAccount = () => {
+    setMobileOpen(false);
+    router.push("/login?switch=1");
   };
 
   const NavContent = () => (
@@ -97,31 +144,72 @@ export function Sidebar({
         })}
       </nav>
 
-      {/* User avatar + logout */}
-      <div className="px-6 py-8 mt-auto border-t border-white/5">
-        <div className="flex items-center gap-3 mb-6">
+      {/* Usuario y sesion: separado de la navegacion; la accion destructiva va aparte */}
+      <div className="px-4 py-6 mt-auto border-t border-white/10">
+        <div className="flex items-center gap-3 px-2 mb-4">
           <Avatar className="w-10 h-10 shrink-0 border-2 border-white/10 ring-2 ring-emerald-500/20">
             <AvatarFallback className="bg-white/10 text-white font-black text-xs">
-              {userName.charAt(0)}
+              {(demo?.user.name ?? userName).charAt(0)}
             </AvatarFallback>
           </Avatar>
           <div className="flex flex-col min-w-0">
             <span className="text-sm font-black text-white truncate leading-none">
-              {userName}
+              {demo?.user.name ?? userName}
             </span>
-            <span className="text-[10px] text-white/30 truncate font-bold uppercase tracking-widest mt-1">
-              Premium Staff
+            <span className="text-[10px] text-white/60 truncate font-bold uppercase tracking-widest mt-1">
+              {demo ? demo.user.title : isDemoMode() ? "Cuenta demo" : "Premium Staff"}
             </span>
           </div>
         </div>
+        {demo && (
+          <div role="group" aria-label="Cambiar de usuario" data-testid="user-switcher" className="mb-3">
+            <p className="px-2 pb-1 text-[10px] font-bold uppercase tracking-widest text-white/50">Cambiar de usuario</p>
+            {demo.users.map((u) => {
+              const current = u.id === demo.user.id;
+              return (
+                <button
+                  key={u.id}
+                  type="button"
+                  data-testid={`switch-user-${u.id}`}
+                  aria-current={current ? "true" : undefined}
+                  disabled={current || switching !== null}
+                  onClick={() => void switchUser(u)}
+                  className={cn(
+                    "flex min-h-[44px] w-full cursor-pointer items-center gap-2 rounded-xl px-3 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400",
+                    current ? "bg-white/10 text-white" : "text-white/75 hover:bg-white/10 hover:text-white disabled:opacity-60",
+                  )}
+                >
+                  {u.role === "admin" ? <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden /> : <Users className="h-4 w-4 shrink-0" aria-hidden />}
+                  <span className="min-w-0">
+                    <span className="block truncate font-bold">{u.name}</span>
+                    <span className="block truncate text-[10px] text-white/55">{u.role === "admin" ? "Administrador" : "Equipo"} · {u.title}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {isDemoMode() && (
+          <Button
+            variant="ghost"
+            size="sm"
+            data-testid="switch-account"
+            className="w-full justify-start text-white/80 hover:text-white hover:bg-white/10 text-xs font-bold h-11 rounded-xl cursor-pointer"
+            onClick={switchAccount}
+          >
+            <ArrowLeftRight className="w-4 h-4 mr-2" aria-hidden />
+            Cambiar de negocio
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="sm"
-          className="w-full justify-start text-white/30 hover:text-red-400 hover:bg-red-500/10 text-[10px] font-black uppercase tracking-[0.2em] h-10 rounded-xl"
+          data-testid="logout"
+          className="mt-2 w-full justify-start text-red-300 hover:text-red-200 hover:bg-red-500/15 text-xs font-bold h-11 rounded-xl cursor-pointer"
           onClick={handleLogout}
         >
-          <LogOut className="w-4 h-4 mr-2" />
-          Finalizar
+          <LogOut className="w-4 h-4 mr-2" aria-hidden />
+          Cerrar sesión
         </Button>
       </div>
     </div>

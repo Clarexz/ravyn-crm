@@ -327,7 +327,7 @@ describe("citas (bookings) con embeds", () => {
   it("webhook n8n: organizacion por nombre (ilike + limit 2), contacto por telefono y servicio por nombre", async () => {
     const supabase = getDemoDb();
     const escapeLike = (t: string): string => t.replace(/[\\%_]/g, (c) => `\\${c}`);
-    const { data: orgs } = await supabase.from("organizations").select("id").ilike("name", escapeLike("clinica demo")).limit(2);
+    const { data: orgs } = await supabase.from("organizations").select("id").ilike("name", escapeLike("clínica demo")).limit(2);
     expect(orgs).toEqual([{ id: DEMO_ORG_ID }]);
     const { data: byPhone } = await supabase.from("contacts").select("id").eq("organization_id", DEMO_ORG_ID).eq("phone", "+52 55 5550 1001").single();
     expect(byPhone).toBeTruthy();
@@ -443,11 +443,11 @@ describe("clinica, ajustes y personal", () => {
     const { db, organizationId } = ctx();
     const { data, error } = await db.from("organizations").select("id, name, phone, email, subdomain, plan, created_at").eq("id", organizationId).single();
     expect(error).toBeNull();
-    expect(data).toMatchObject({ id: DEMO_ORG_ID, name: "Clinica Demo", plan: "standard", subdomain: "clinica-demo" });
+    expect(data).toMatchObject({ id: DEMO_ORG_ID, name: "Clínica Demo", plan: "standard", subdomain: "clinica-demo" });
     const { data: clinic } = await db.from("organizations").select("id, name").eq("id", organizationId).single();
-    expect(clinic).toEqual({ id: DEMO_ORG_ID, name: "Clinica Demo" });
+    expect(clinic).toEqual({ id: DEMO_ORG_ID, name: "Clínica Demo" });
     const { data: org } = await db.from("organizations").select("name").eq("id", organizationId).single();
-    expect(org).toEqual({ name: "Clinica Demo" });
+    expect(org).toEqual({ name: "Clínica Demo" });
     const patched = await db.from("organizations").update({ name: "Clinica Renombrada", phone: null }).eq("id", organizationId).select("id, name, phone, email, subdomain, plan, created_at").single();
     expect(patched.data).toMatchObject({ name: "Clinica Renombrada", phone: null });
   });

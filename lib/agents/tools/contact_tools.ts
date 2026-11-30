@@ -9,7 +9,10 @@ const phoneSchema = z
 
 const searchInput = z
   .object({
-    query: z.string().trim().min(2, "La busqueda necesita al menos 2 caracteres").max(100),
+    // Sin query: lista los contactos mas recientes (para ofrecer una lista de eleccion al usuario).
+    query: z.string().trim().min(2, "La busqueda necesita al menos 2 caracteres").max(100).optional(),
+    // Solo contactos con una cita viva proxima (booking) o con alguna oportunidad (opportunity).
+    has: z.enum(["booking", "opportunity"]).optional(),
     limit: z.number().int().min(1).max(20).default(5),
   })
   .strict();
@@ -57,21 +60,23 @@ async function attachRelated(ctx: ToolContext, contacts: Row[]): Promise<Row[]> 
 export const searchContact: ToolDefinition<z.infer<typeof searchInput>> = {
   name: "search_contact",
   description:
-    "Busca contactos de la organizacion por nombre, telefono o correo (coincidencia parcial, sin distinguir mayusculas). Cada contacto incluye sus proximas citas (upcoming_bookings con id) y sus oportunidades recientes (opportunities con id).",
+    "Busca contactos de la organizacion por nombre, telefono o correo (coincidencia parcial, sin distinguir mayusculas). Sin query lista los mas recientes; has=booking u opportunity deja solo los que tienen una cita proxima o alguna oportunidad. Cada contacto incluye sus proximas citas (upcoming_bookings con id) y sus oportunidades recientes (opportunities con id).",
   input: searchInput,
   risk: "low",
   critical: false,
   async run(ctx, input) {
-    const pattern = quoteOrValue(`%${escapeLike(input.query)}%`);
-    const res = await ctx.db
-      .from("contacts")
-      .select(CONTACT_COLUMNS)
-      .eq("organization_id", ctx.organizationId)
-      .or(`full_name.ilike.${pattern},phone.ilike.${pattern},email.ilike.${pattern}`)
-      .order("full_name", { ascending: true })
-      .limit(input.limit);
-    const contacts = (check(res) ?? []) as Row[];
-    return { count: contacts.length, contacts: await attachRelated(ctx, contacts) };
+    const base = ctx.db.from("contacts").select(CONTACT_COLUMNS).eq("organization_id", ctx.organizationId);
+    const pattern = input.query ? quoteOrValue(`%${escapeLike(input.query)}%`) : null;
+    const filtered = pattern ? base.or(`full_name.ilike.${pattern},phone.ilike.${pattern},email.ilike.${pattern}`) : base;
+    const query = pattern ? filtered.order("full_name", { ascending: true }) : filtered.order("created_at", { ascending: false });
+    // Con filtro `has` se leen mas filas y se recorta despues de adjuntar lo relacionado.
+    const res = await query.limit(input.has ? Math.max(input.limit * 8, 40) : input.limit);
+    const found = (check(res) ?? []) as Row[];
+    let contacts = await attachRelated(ctx, found);
+    if (input.has === "booking") contacts = contacts.filter((c) => ((c.upcoming_bookings as unknown[]) ?? []).length > 0);
+    if (input.has === "opportunity") contacts = contacts.filter((c) => ((c.opportunities as unknown[]) ?? []).length > 0);
+    contacts = contacts.slice(0, input.limit);
+    return { count: contacts.length, contacts };
   },
 };
 

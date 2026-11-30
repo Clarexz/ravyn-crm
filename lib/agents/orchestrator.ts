@@ -4,8 +4,10 @@ import { z } from "zod";
 import { buildIndustryContext } from "@/lib/industry/packs";
 import { loadTenantConfig } from "@/lib/industry/server";
 import type { LlmClient } from "@/lib/agents/llm";
+import { extractCards, OFF_TOPIC_REPLY, type ChatCard } from "@/lib/agents/chatCards";
 import { CLASSIFIER_PROMPT } from "@/lib/agents/prompts";
 import { runSpecialist, type ToolTrace } from "@/lib/agents/runtime";
+import { isOffTopic } from "@/lib/agents/scope";
 import { loadOrgAgentConfig } from "@/lib/agents/settings";
 import { SPECIALIST_NAMES, SPECIALISTS, type SpecialistName } from "@/lib/agents/specialists";
 
@@ -94,6 +96,8 @@ export type HandleMessageContext = {
   db: SupabaseClient;
   industryContext?: string;
   now?: Date;
+  // Chat directo con un especialista (tarjeta del Centro de agentes): omite la clasificacion.
+  forceAgent?: SpecialistName;
 };
 
 export type HandleMessageResult = {
@@ -101,12 +105,25 @@ export type HandleMessageResult = {
   reason: string;
   reply: string;
   tools: ToolTrace[];
+  // Tarjetas interactivas (listas para elegir) que el agente pidio mostrar bajo su respuesta.
+  cards?: ChatCard[];
   // true si el especialista elegido esta deshabilitado en el Centro de Control.
   disabled?: boolean;
 };
 
 export async function handleMessage(text: string, ctx: HandleMessageContext): Promise<HandleMessageResult> {
-  const classification = await classifyIntent(text, ctx.llm);
+  // Fuera de alcance: respuesta fija, sin LLM ni herramientas (el agente es el forzado o la recepcion).
+  if (isOffTopic(text)) {
+    return {
+      agent: ctx.forceAgent ?? DEFAULT_AGENT,
+      reason: "Pregunta no relacionada con el negocio",
+      reply: OFF_TOPIC_REPLY,
+      tools: [],
+    };
+  }
+  const classification: Classification = ctx.forceAgent
+    ? { agent: ctx.forceAgent, reason: "Chat directo con el agente", source: "fallback" }
+    : await classifyIntent(text, ctx.llm);
   const config = await loadOrgAgentConfig(ctx.db, ctx.organizationId);
   if (!config.agents[classification.agent].enabled) {
     return {
@@ -121,5 +138,6 @@ export async function handleMessage(text: string, ctx: HandleMessageContext): Pr
   const industryContext =
     ctx.industryContext ?? buildIndustryContext(await loadTenantConfig(ctx.db, ctx.organizationId), ctx.now ?? new Date());
   const run = await runSpecialist(classification.agent, text.trim(), { ...ctx, industryContext });
-  return { agent: classification.agent, reason: classification.reason, reply: run.reply, tools: run.tools };
+  const { text: reply, cards } = extractCards(run.reply);
+  return { agent: classification.agent, reason: classification.reason, reply, tools: run.tools, cards };
 }

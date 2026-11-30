@@ -70,7 +70,7 @@ describe("IND-02: el contexto de industria llega al prompt y cambia el vocabular
     expect(health).toMatch(/pacientes?/i);
 
     const pro = await greet(setup("professional_services"));
-    expect(pro).toMatch(/reunion|cotizacion/i);
+    expect(pro).toMatch(/reuni[oó]n|cotizaci[oó]n/i);
     expect(new Set([real, restaurant, health, pro]).size).toBe(4);
   });
 

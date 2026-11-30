@@ -5,6 +5,7 @@ import { NewAppointmentProvider } from "@/components/crm/NewAppointmentContext";
 import { NewAppointmentModal } from "@/components/crm/NewAppointmentModal";
 import { getClinicContext } from "@/lib/supabase/auth";
 import { TenantProvider } from "@/components/crm/TenantProvider";
+import { NavigationLoader } from "@/components/crm/NavigationLoader";
 import { ModuleGate } from "@/components/crm/ModuleGate";
 import { loadTenantConfig } from "@/lib/industry/server";
 import { resolveTenantConfig } from "@/lib/industry/packs";
@@ -48,9 +49,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {/* The Main Canvas (The "Screen" / Surface) */}
         <div className="flex-1 bg-[var(--bg-surface)] my-4 mr-4 ml-0 rounded-[32px] flex flex-col min-w-0 overflow-hidden relative shadow-xl border border-[var(--border-default)] transition-colors duration-300">
           <Header />
-          <main className="flex-1 overflow-y-auto p-6 md:p-8 no-scrollbar scroll-smooth">
-            <ModuleGate>{children}</ModuleGate>
-          </main>
+          <NavigationLoader>
+            <main className="flex-1 overflow-y-auto p-6 md:p-8 no-scrollbar scroll-smooth">
+              <ModuleGate>{children}</ModuleGate>
+            </main>
+          </NavigationLoader>
         </div>
 
       </div>

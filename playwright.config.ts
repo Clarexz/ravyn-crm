@@ -19,6 +19,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
+    // El modo demo exige elegir una cuenta en /login: las pruebas parten ya dentro de una (cookie httpOnly).
+    storageState: { cookies: [{ name: "ravyn_demo_account", value: "health", domain: "localhost", path: "/", expires: -1, httpOnly: true, secure: false, sameSite: "Lax" }], origins: [] },
     launchOptions: fs.existsSync(chromiumPath) ? { executablePath: chromiumPath } : {},
   },
   projects: [{ name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1360, height: 860 } } }],

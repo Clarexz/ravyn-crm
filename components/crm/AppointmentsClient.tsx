@@ -98,7 +98,7 @@ export default function AppointmentsClient({
 
           const newAppointment = {
             ...bookingToAppointment(payload.new as Booking),
-            patients: patient || { full_name: "Paciente Nuevo", phone: null },
+            patients: patient || { full_name: `${L.contact.singular} nuevo`, phone: null },
             services: null // Asumimos color default si no se joinea
           } as AppointmentWithPatient;
           
@@ -281,7 +281,7 @@ export default function AppointmentsClient({
               <Input
                 value={search}
                 onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-                placeholder="Buscar por paciente..."
+                placeholder={`Buscar por ${L.contact.singular.toLowerCase()}...`}
                 className="pl-11 h-12 text-sm w-full bg-[var(--bg-card)] border-[var(--border-default)] rounded-2xl shadow-sm focus:ring-[var(--brand-accent)] text-[var(--text-primary)] transition-colors"
               />
             </div>
@@ -431,7 +431,7 @@ export default function AppointmentsClient({
                 className="space-y-8"
               >
                 <div className="bg-[var(--bg-card)] p-6 rounded-3xl border border-[var(--border-default)] shadow-sm transition-colors relative overflow-hidden">
-                  <p className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-[0.2em] mb-2 relative z-10">Paciente Principal</p>
+                  <p className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-[0.2em] mb-2 relative z-10">{L.contact.singular} principal</p>
                   <p className="text-lg font-bold text-[var(--text-primary)] relative z-10">{selectedApt.patients?.full_name ?? "Sin nombre"}</p>
                   <div className="absolute top-0 right-0 w-20 h-20 bg-[var(--brand-accent)] opacity-[0.03] rounded-bl-[60px]" />
                 </div>
@@ -461,7 +461,7 @@ export default function AppointmentsClient({
                     </div>
 
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest">Estado de Cita</Label>
+                      <Label className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest">Estado de {L.booking.singular.toLowerCase()}</Label>
                       <Select
                         value={editValues.status}
                         onValueChange={(v) => setEditValues((vals) => ({ ...vals, status: v as AppointmentStatus }))}
@@ -514,9 +514,9 @@ export default function AppointmentsClient({
                       <div className="bg-[var(--bg-card)] p-5 rounded-[24px] border border-[var(--border-default)] flex flex-col gap-2 shadow-sm transition-colors">
                         <div className="flex items-center gap-2 text-[var(--text-secondary)]">
                           <Tag className="w-3.5 h-3.5 opacity-50" />
-                          <p className="text-[10px] font-black uppercase tracking-widest">Tratamiento</p>
+                          <p className="text-[10px] font-black uppercase tracking-widest">{L.copy.itemColumn}</p>
                         </div>
-                        <p className="text-sm font-bold text-[var(--brand-accent)]">{selectedApt.service ?? "Consulta General"}</p>
+                        <p className="text-sm font-bold text-[var(--brand-accent)]">{selectedApt.service ?? L.copy.defaultItemName}</p>
                       </div>
                       <div className="bg-[var(--bg-card)] p-5 rounded-[24px] border border-[var(--border-default)] flex flex-col gap-2 shadow-sm transition-colors">
                         <div className="flex items-center gap-2 text-[var(--text-secondary)]">
@@ -528,7 +528,7 @@ export default function AppointmentsClient({
                     </div>
 
                     <div className="space-y-3">
-                      <p className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest px-1">Estatus de la cita</p>
+                      <p className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest px-1">Estatus de {L.booking.singular.toLowerCase()}</p>
                       <div className="bg-[var(--bg-card)] p-4 rounded-2xl border border-[var(--border-default)] flex items-center justify-between shadow-sm transition-colors">
                          <AppointmentStatusBadge status={selectedApt.status} />
                          <span className="text-[9px] font-bold text-[var(--text-muted)] uppercase tracking-tighter italic">Última actualización hoy</span>
@@ -536,8 +536,8 @@ export default function AppointmentsClient({
                     </div>
 
                     <div className="space-y-3">
-                      <p className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest px-1">Actividad de la cita</p>
-                      <ActivityTimeline bookingId={selectedApt.id} limit={10} emptyText="Sin actividad registrada para esta cita." />
+                      <p className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-widest px-1">Actividad de {L.booking.singular.toLowerCase()}</p>
+                      <ActivityTimeline bookingId={selectedApt.id} limit={10} emptyText={`Sin actividad registrada para esta ${L.booking.singular.toLowerCase()}.`} />
                     </div>
 
                     <div className="pt-8 border-t border-[var(--border-default)] space-y-4">

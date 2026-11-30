@@ -17,7 +17,7 @@ export async function POST(
   if (!ctx) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
 
   const id = params.id;
-  if (!z.uuid().safeParse(id).success) return NextResponse.json({ error: "Cita no encontrada" }, { status: 404 });
+  if (!z.uuid().safeParse(id).success) return NextResponse.json({ error: "Reservación o cita no encontrada" }, { status: 404 });
   const { data: booking, error } = await ctx.db
     .from("bookings")
     .select("id")
@@ -25,7 +25,7 @@ export async function POST(
     .eq("organization_id", ctx.organizationId)
     .maybeSingle();
   if (error) return NextResponse.json({ error: "Error al procesar el recordatorio" }, { status: 500 });
-  if (!booking) return NextResponse.json({ error: "Cita no encontrada" }, { status: 404 });
+  if (!booking) return NextResponse.json({ error: "Reservación o cita no encontrada" }, { status: 404 });
 
   // Simulamos un retraso de red; el envio real se conectara a n8n.
   await new Promise((resolve) => setTimeout(resolve, 500));

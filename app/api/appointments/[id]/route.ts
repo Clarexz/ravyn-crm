@@ -34,7 +34,7 @@ export async function PATCH(
     .single();
 
   if (fetchError || !existing) {
-    return NextResponse.json({ error: "Cita no encontrada" }, { status: 404 });
+    return NextResponse.json({ error: "Reservación o cita no encontrada" }, { status: 404 });
   }
 
   const updates: Record<string, string | number | null> = {};

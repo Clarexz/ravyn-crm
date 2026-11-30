@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cookies } from "next/headers";
-import { isDemoMode, DEMO_USER_ID } from "@/lib/demo/config";
+import { isDemoMode, DEMO_USER_ID, findDemoUser } from "@/lib/demo/config";
 import { DEMO_STAFF_IDS } from "@/lib/demo/seed";
 
 type ClinicProfile = {
@@ -39,7 +39,12 @@ export async function getClinicContext(): Promise<ClinicContext | null> {
     // La cookie ravyn_demo_role=staff (solo en demo) simula a un usuario staff para probar permisos (D-12).
     userId = DEMO_USER_ID;
     try {
-      if (cookies().get("ravyn_demo_role")?.value === "staff") userId = DEMO_STAFF_IDS.reception;
+      const jar = cookies();
+      if (jar.get("ravyn_demo_role")?.value === "staff") {
+        // ravyn_demo_user (opcional) elige cual de los perfiles staff se usa; sin ella, recepcion.
+        const u = findDemoUser(jar.get("ravyn_demo_account")?.value, jar.get("ravyn_demo_user")?.value);
+        userId = u?.profile === "assistant" ? DEMO_STAFF_IDS.assistant : DEMO_STAFF_IDS.reception;
+      }
     } catch {
       // fuera de un contexto de peticion (pruebas): se queda el administrador
     }

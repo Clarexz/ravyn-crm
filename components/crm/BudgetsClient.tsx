@@ -65,7 +65,7 @@ export function BudgetsClient({ budgets: initialBudgets }: BudgetsClientProps) {
       <div className="flex items-start justify-between gap-6">
         <div>
           <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-tight transition-colors">{L.budget.plural}</h1>
-          <p className="text-sm text-[var(--text-secondary)] font-semibold mt-1 transition-colors">Cotizaciones y planes de tratamiento familiar</p>
+          <p className="text-sm text-[var(--text-secondary)] font-semibold mt-1 transition-colors">{L.copy.budgetSubtitle}</p>
         </div>
         <Button
           onClick={() => router.push("/budgets/new")}

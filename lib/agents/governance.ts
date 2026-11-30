@@ -29,6 +29,7 @@ const READ_ONLY_TOOLS: ReadonlySet<ToolName> = new Set<ToolName>([
   "calculate_quote",
   "find_stale_opportunities",
   "get_org_metrics",
+  "search_catalog",
 ]);
 const ALWAYS_ALLOWED_WRITES: ReadonlySet<ToolName> = new Set<ToolName>(["log_message"]);
 // Riesgo medio: piden aprobacion desde el nivel balanced.

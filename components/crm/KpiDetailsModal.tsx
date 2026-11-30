@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useLabels } from "@/components/crm/TenantProvider";
 import { Button } from "@/components/ui/button";
 import { AppointmentStatusBadge } from "@/components/crm/AppointmentStatusBadge";
 import type { Appointment, Patient } from "@/types/database";
@@ -29,12 +30,13 @@ export function KpiDetailsModal({
   title,
   appointments,
 }: KpiDetailsModalProps) {
+  const L = useLabels();
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="w-[95vw] max-w-2xl bg-[var(--bg-surface)] border-none p-8 md:p-10 rounded-[40px] shadow-2xl transition-colors">
+      <DialogContent className="w-[95vw] max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-default)] p-5 sm:p-8 rounded-3xl shadow-2xl transition-colors">
         <DialogHeader className="mb-6">
-          <DialogTitle className="text-2xl font-bold text-[var(--text-primary)] uppercase tracking-tighter transition-colors">
-            {title} <span className="text-[var(--accent)] ml-2 transition-colors">[{appointments.length}]</span>
+          <DialogTitle className="text-xl font-bold text-[var(--text-primary)] tracking-tight transition-colors">
+            {title} <span className="ml-2 rounded-full bg-[var(--bg-card)] px-2.5 py-0.5 align-middle text-sm tabular-nums text-[var(--text-secondary)]">{appointments.length}</span>
           </DialogTitle>
         </DialogHeader>
 
@@ -47,23 +49,23 @@ export function KpiDetailsModal({
             appointments.map((apt) => (
               <div
                 key={apt.id}
-                className="flex items-center justify-between p-6 rounded-[24px] bg-[var(--bg-card)] border border-[var(--border-default)] hover:bg-[var(--bg-card-hover)] transition-all group shadow-sm"
+                className="flex items-center justify-between p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-default)] hover:bg-[var(--bg-card-hover)] transition-all group shadow-sm"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-4">
                     <p className="text-base font-bold text-[var(--text-primary)] truncate transition-colors">
-                      {apt.patients?.full_name ?? "Paciente desconocido"}
+                      {apt.patients?.full_name ?? `${L.contact.singular} sin nombre`}
                     </p>
                     <AppointmentStatusBadge status={apt.status} />
                   </div>
                   <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2">
-                    <p className="text-[11px] text-[var(--text-secondary)] font-bold uppercase tracking-wider transition-colors">
+                    <p className="text-xs text-[var(--text-secondary)] font-semibold tabular-nums transition-colors">
                       {format(new Date(apt.scheduled_at), "d 'de' MMMM, HH:mm", {
                         locale: es,
                       })}
                     </p>
                     {apt.service && (
-                      <p className="text-[11px] text-[var(--accent)] font-black uppercase tracking-widest transition-colors">
+                      <p className="text-xs text-[var(--brand-accent-text)] dark:text-[var(--brand-accent)] font-bold transition-colors">
                         {apt.service}
                       </p>
                     )}
@@ -78,7 +80,7 @@ export function KpiDetailsModal({
           <Button 
             variant="ghost" 
             onClick={onClose} 
-            className="h-12 px-10 text-[11px] font-black uppercase tracking-widest text-[var(--text-secondary)] hover:text-[var(--destructive)] hover:bg-[var(--destructive)]/10 rounded-2xl transition-all"
+            className="h-11 px-8 text-sm font-bold text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] rounded-xl transition-all"
           >
             Cerrar
           </Button>

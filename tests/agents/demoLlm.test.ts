@@ -35,7 +35,7 @@ describe("demoLlm: flujo completo mensaje -> tool_calls -> pending -> approve", 
     const out = await run("Dale un 20% de descuento a Maria Lopez en el blanqueamiento de $4,800");
     expect(out.agent).toBe("sales");
     expect(out.tools.map((t) => t.name)).toEqual(["search_contact", "create_opportunity"]);
-    expect(out.reply).toMatch(/espera de aprobacion/);
+    expect(out.reply).toMatch(/espera de aprobaci[oó]n/);
     expect(fake.tables.opportunities).toEqual(before.opportunities);
     expect(actions()).toHaveLength(2); // traza de la busqueda + la accion pendiente
     const pending = actions().find((a) => a.status === "pending")!;
@@ -65,7 +65,7 @@ describe("demoLlm: flujo completo mensaje -> tool_calls -> pending -> approve", 
     const out = await run("Agenda una cita para Maria Lopez manana");
     expect(out.agent).toBe("booking");
     expect(out.tools.map((t) => t.name)).toEqual(["search_contact", "check_availability", "create_booking"]);
-    expect(out.reply).toMatch(/espera de aprobacion/);
+    expect(out.reply).toMatch(/espera de aprobaci[oó]n/);
     const pending = actions().find((a) => a.status === "pending")!;
     expect(pending.action_type).toBe("create_booking");
     expect((pending.payload as { input: { scheduled_at: string } }).input.scheduled_at).toBe("2026-10-15T09:00:00.000Z");
@@ -98,21 +98,23 @@ describe("demoLlm: flujo completo mensaje -> tool_calls -> pending -> approve", 
     expect(fake.tables.contacts.find((c) => c.full_name === "Pedro Ramirez")).toMatchObject({ organization_id: ORG_A, phone: "55 1234 5678" });
     const dup = await run("Quiero dar de alta a Maria Lopez");
     expect(dup.tools.map((t) => t.name)).toEqual(["search_contact"]);
-    expect(dup.reply).toMatch(/ya esta registrado/);
+    expect(dup.reply).toMatch(/ya est[aá] registrado/);
   });
 
   it("contacto inexistente o sin nombre: responde sin proponer acciones", async () => {
     const missing = await run("Dale 20% de descuento a Zacarias Inexistente");
-    expect(missing.reply).toMatch(/No encontre/);
+    expect(missing.reply).toMatch(/No encontr[eé]/);
     expect(actions().filter((a) => a.status === "pending")).toHaveLength(0);
+    // Sin nombre no se pide escribirlo: se ofrece la lista de contactos para elegir (tarjeta) y no se propone nada.
     const noName = await run("Quiero una cotizacion con descuento");
-    expect(noName.reply).toMatch(/nombre/);
-    expect(noName.tools).toEqual([]);
+    expect(noName.tools.map((t) => t.name)).toEqual(["search_contact"]);
+    expect(noName.cards?.[0]).toMatchObject({ kind: "choice", id: "contact" });
+    expect(actions().filter((a) => a.status === "pending")).toHaveLength(0);
   });
 
   it("un contacto de otra organizacion no se encuentra", async () => {
     const out = await run("Dale 20% de descuento a Maria Ajena");
-    expect(out.reply).toMatch(/No encontre/);
+    expect(out.reply).toMatch(/No encontr[eé]/);
   });
 
   it("el especialista sin permiso no recibe llamadas de otro agente", async () => {

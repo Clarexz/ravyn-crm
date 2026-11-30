@@ -18,7 +18,7 @@ export async function GET(
     .single();
 
   if (error || !data) {
-    return NextResponse.json({ error: "Paciente no encontrado" }, { status: 404 });
+    return NextResponse.json({ error: "Contacto no encontrado" }, { status: 404 });
   }
 
   return NextResponse.json(contactToPatient(data as Contact));
@@ -53,7 +53,7 @@ export async function PATCH(
     .single();
 
   if (error || !data) {
-    return NextResponse.json({ error: error?.message ?? "Paciente no encontrado" }, { status: 404 });
+    return NextResponse.json({ error: error?.message ?? "Contacto no encontrado" }, { status: 404 });
   }
 
   return NextResponse.json(contactToPatient(data as Contact));

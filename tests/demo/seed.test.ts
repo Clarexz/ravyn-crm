@@ -93,7 +93,7 @@ describe.each(NOWS)("invariantes de la siembra (now = %s)", (nowIso) => {
 
   it("organizacion principal: industria, nombre y settings", () => {
     const org = db.tables.organizations.find((o) => o.id === DEMO_ORG_ID)!;
-    expect(org).toMatchObject({ name: "Clinica Demo", industry: "health" });
+    expect(org).toMatchObject({ name: "Clínica Demo", industry: "health" });
     const settings = org.settings as { active_modules: string[]; business_hours: Row; agent_autonomy: string };
     expect(settings.business_hours).toEqual({ start: "09:00", end: "18:00", days: [1, 2, 3, 4, 5] });
     expect(settings.agent_autonomy).toBe("balanced");
@@ -296,7 +296,7 @@ describe("getDemoDb y resetDemoDb", () => {
     expect(getDemoDb()).toBe(getDemoDb());
     const { data, error } = await getDemoDb().from("organizations").select("id, name").eq("id", DEMO_ORG_ID).single();
     expect(error).toBeNull();
-    expect(data).toEqual({ id: DEMO_ORG_ID, name: "Clinica Demo" });
+    expect(data).toEqual({ id: DEMO_ORG_ID, name: "Clínica Demo" });
   });
 
   it("resetDemoDb restaura los datos originales conservando la misma instancia", async () => {
@@ -309,7 +309,7 @@ describe("getDemoDb y resetDemoDb", () => {
     const contacts = await db.from("contacts").select("id", { count: "exact", head: true }).eq("organization_id", DEMO_ORG_ID);
     expect(contacts.count).toBe(14);
     const org = await db.from("organizations").select("name").eq("id", DEMO_ORG_ID).single();
-    expect((org.data as Row).name).toBe("Clinica Demo");
+    expect((org.data as Row).name).toBe("Clínica Demo");
     const users = await db.auth.admin.listUsers();
     expect((users.data as { total: number }).total).toBe(4);
   });

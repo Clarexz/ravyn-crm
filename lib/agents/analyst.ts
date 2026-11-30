@@ -41,7 +41,9 @@ export type AnalystMetrics = {
   pending_approvals: number;
 };
 
-export type BriefingLine = { key: string; label: string; value: string };
+export type BriefingTone = "good" | "warn" | "bad" | "neutral";
+// figure = cifra destacada para leer de un vistazo; detail = contexto corto; tone = semaforo (el icono/texto siempre acompana al color).
+export type BriefingLine = { key: string; label: string; value: string; figure?: string; detail?: string; tone?: BriefingTone };
 export type BriefingAlert = { kind: "stale_opportunities" | "pending_approvals" | "unattended_contacts" | "high_no_show"; severity: "high" | "medium"; text: string; href?: string };
 export type BriefingAction = { text: string; opportunity_id?: string; href?: string };
 
@@ -186,18 +188,26 @@ export function buildBriefing(m: AnalystMetrics, labels: Labels): Briefing {
   const qc = m.quote_conversion;
   const ns = m.no_show;
 
+  const rateTone = (rate: number | null, good: number, warn: number, invert = false): BriefingTone => {
+    if (rate === null) return "neutral";
+    const v = invert ? 100 - rate : rate;
+    return v >= good ? "good" : v >= warn ? "warn" : "bad";
+  };
   const lines: BriefingLine[] = [
     {
       key: "first_response",
       label: `Primera atención a ${contacts} nuevos`,
       value: fr.new_contacts === 0 ? "sin datos (no hubo registros nuevos)" : fr.avg_hours === null ? `ninguno atendido de ${fr.new_contacts}` : `promedio ${fmtHours(fr.avg_hours)} (${fr.attended} de ${fr.new_contacts} atendidos)`,
+      figure: fr.new_contacts === 0 ? "—" : fr.avg_hours === null ? "0" : fmtHours(fr.avg_hours),
+      detail: fr.new_contacts === 0 ? "sin registros nuevos" : fr.avg_hours === null ? `de ${fr.new_contacts} nuevos` : `${fr.attended} de ${fr.new_contacts} atendidos`,
+      tone: fr.new_contacts === 0 ? "neutral" : fr.unattended === 0 ? "good" : fr.attended === 0 ? "bad" : "warn",
     },
-    { key: "opportunity_conversion", label: `Conversión de ${pipe} cerrados`, value: oc.closed === 0 ? "sin datos (ningún cierre)" : `${fmtPct(oc.rate_pct)} (ganados: ${oc.won} de ${oc.closed} cierres)` },
-    { key: "quote_conversion", label: `Conversión de ${budgets}`, value: qc.issued === 0 ? "sin datos (ninguna emitida)" : `${fmtPct(qc.rate_pct)} (aceptadas: ${qc.accepted} de ${qc.issued} emitidas)` },
-    { key: "no_show", label: `Inasistencias en ${bookings}`, value: ns.no_show + ns.completed === 0 ? "sin datos (ninguna resuelta)" : `${fmtPct(ns.rate_pct)} (${ns.no_show} de ${ns.no_show + ns.completed})` },
-    { key: "pipeline_value", label: `Valor del embudo (${pipe})`, value: `${fmtMoney(m.pipeline.open_value)} en ${m.pipeline.open_count} por cerrar` },
-    { key: "won", label: `Ganado en el periodo`, value: `${fmtMoney(m.pipeline.won_in_period.value)} (${times(m.pipeline.won_in_period.count, "cierre", "cierres")})` },
-    { key: "stale", label: `${labels.pipeline.plural} sin actividad ${m.stale.days}+ días`, value: `${m.stale.count}${m.stale.truncated ? "+" : ""}${m.stale.count > 0 ? ` (${fmtMoney(m.stale.value)} en juego)` : ""}` },
+    { key: "opportunity_conversion", label: `Conversión de ${pipe} cerrados`, value: oc.closed === 0 ? "sin datos (ningún cierre)" : `${fmtPct(oc.rate_pct)} (ganados: ${oc.won} de ${oc.closed} cierres)`, figure: oc.closed === 0 ? "—" : fmtPct(oc.rate_pct), detail: oc.closed === 0 ? "ningún cierre" : `${oc.won} ganados de ${oc.closed} cierres`, tone: rateTone(oc.rate_pct, 50, 25) },
+    { key: "quote_conversion", label: `Conversión de ${budgets}`, value: qc.issued === 0 ? "sin datos (ninguna emitida)" : `${fmtPct(qc.rate_pct)} (aceptadas: ${qc.accepted} de ${qc.issued} emitidas)`, figure: qc.issued === 0 ? "—" : fmtPct(qc.rate_pct), detail: qc.issued === 0 ? "ninguna emitida" : `${qc.accepted} aceptadas de ${qc.issued}`, tone: rateTone(qc.rate_pct, 50, 25) },
+    { key: "no_show", label: `Inasistencias en ${bookings}`, value: ns.no_show + ns.completed === 0 ? "sin datos (ninguna resuelta)" : `${fmtPct(ns.rate_pct)} (${ns.no_show} de ${ns.no_show + ns.completed})`, figure: ns.no_show + ns.completed === 0 ? "—" : fmtPct(ns.rate_pct), detail: ns.no_show + ns.completed === 0 ? "ninguna resuelta" : `${ns.no_show} de ${ns.no_show + ns.completed}`, tone: ns.rate_pct === null ? "neutral" : ns.rate_pct >= NO_SHOW_ALERT_PCT ? "bad" : ns.rate_pct >= NO_SHOW_ALERT_PCT / 2 ? "warn" : "good" },
+    { key: "pipeline_value", label: `Valor del embudo (${pipe})`, value: `${fmtMoney(m.pipeline.open_value)} en ${m.pipeline.open_count} por cerrar`, figure: fmtMoney(m.pipeline.open_value), detail: `${m.pipeline.open_count} por cerrar`, tone: "neutral" },
+    { key: "won", label: `Ganado en el periodo`, value: `${fmtMoney(m.pipeline.won_in_period.value)} (${times(m.pipeline.won_in_period.count, "cierre", "cierres")})`, figure: fmtMoney(m.pipeline.won_in_period.value), detail: times(m.pipeline.won_in_period.count, "cierre", "cierres"), tone: m.pipeline.won_in_period.count > 0 ? "good" : "neutral" },
+    { key: "stale", label: `${labels.pipeline.plural} sin actividad ${m.stale.days}+ días`, value: `${m.stale.count}${m.stale.truncated ? "+" : ""}${m.stale.count > 0 ? ` (${fmtMoney(m.stale.value)} en juego)` : ""}`, figure: `${m.stale.count}${m.stale.truncated ? "+" : ""}`, detail: m.stale.count > 0 ? `${fmtMoney(m.stale.value)} en juego` : "todo al día", tone: m.stale.count === 0 ? "good" : "bad" },
   ];
 
   const alerts: BriefingAlert[] = [];
@@ -234,9 +244,10 @@ export function buildBriefing(m: AnalystMetrics, labels: Labels): Briefing {
   if (ns.rate_pct !== null && ns.rate_pct >= NO_SHOW_ALERT_PCT) actions.push({ text: `Reforzar recordatorios y confirmaciones de ${bookings} para reducir inasistencias.` });
   if (actions.length === 0) actions.push({ text: "Sin acciones urgentes: no hay alertas con los datos del periodo." });
 
-  const headline = alerts.length === 0 ? `Sin alertas en los últimos ${m.period_days} días.` : `${times(alerts.length, "alerta requiere", "alertas requieren")} atención (últimos ${m.period_days} días).`;
+  const span = m.period_days === 1 ? "el último día" : `los últimos ${m.period_days} días`;
+  const headline = alerts.length === 0 ? `Sin alertas en ${span}.` : `${times(alerts.length, "alerta requiere", "alertas requieren")} atención (${m.period_days === 1 ? "último día" : `últimos ${m.period_days} días`}).`;
   const summary = [
-    `Briefing de los últimos ${m.period_days} días`,
+    m.period_days === 1 ? "Briefing del último día" : `Briefing de los últimos ${m.period_days} días`,
     "",
     "Métricas",
     ...lines.map((l) => `- ${l.label}: ${l.value}`),

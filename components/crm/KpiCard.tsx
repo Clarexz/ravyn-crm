@@ -1,7 +1,7 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { type LucideIcon } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, type LucideIcon } from "lucide-react";
+import { TONE, type Tone } from "@/components/crm/tone";
 import { cn } from "@/lib/utils";
 
 interface KpiCardProps {
@@ -9,56 +9,39 @@ interface KpiCardProps {
   value: number | string;
   subtitle?: string;
   icon: LucideIcon;
-  trend?: "up" | "down" | "neutral";
+  tone?: Tone;
+  /** Si se pasa, la tarjeta es un botón (abre el detalle). */
+  onClick?: () => void;
   className?: string;
-  iconColor?: string;
-  iconBg?: string; // This will now be used as the base class for the 15% opacity logic
 }
 
-export function KpiCard({ title, value, subtitle, icon: Icon, trend = "neutral", className, iconColor, iconBg }: KpiCardProps) {
-  // Logic for icon background opacity (15%)
-  // If iconBg is provided, we assume it's a tailwind color like 'bg-blue-500'
-  // and we apply /15 opacity.
-  const defaultIconBg = trend === 'up' ? 'bg-[var(--brand-accent)]' : trend === 'down' ? 'bg-[var(--destructive)]' : 'bg-[var(--text-muted)]';
-  const finalIconBg = iconBg ? iconBg : defaultIconBg;
-  
-  // Logic for value color
-  const valueColor = trend === 'up' ? 'text-[var(--brand-accent)]' : trend === 'down' ? 'text-[var(--destructive)]' : 'text-[var(--text-primary)]';
-
+// Tarjeta KPI "de un vistazo": cifra grande, etiqueta corta y estado con icono + texto + color.
+export function KpiCard({ title, value, subtitle, icon: Icon, tone = "neutral", onClick, className }: KpiCardProps) {
+  const t = TONE[tone];
+  const Trend = tone === "bad" ? ArrowDownRight : tone === "good" ? ArrowUpRight : null;
+  const Tag = onClick ? "button" : "div";
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, ease: "easeOut" }}
-      className={cn("bg-[var(--bg-card)] border border-[var(--border-default)] rounded-3xl p-6 flex flex-col justify-between relative overflow-hidden h-40 shadow-sm transition-all hover:bg-[var(--bg-card-hover)]", className)}
+    <Tag
+      {...(onClick ? { type: "button" as const, onClick } : {})}
+      className={cn(
+        "relative flex min-h-[7.5rem] w-full flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-4 pl-5 text-left shadow-sm",
+        onClick && "cursor-pointer transition-colors hover:bg-[var(--bg-card-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-accent)] motion-safe:active:scale-[0.99]",
+        className,
+      )}
     >
-      <div className="flex items-start justify-between relative z-10">
-        <p className="text-[11px] font-bold text-[var(--text-secondary)] uppercase tracking-widest">{title}</p>
-        <div className={cn(
-          "w-12 h-12 rounded-2xl flex items-center justify-center transition-all hover:scale-110 shadow-sm", 
-          // Applying 15% opacity to the background
-          finalIconBg.replace('bg-', 'bg-').concat('/15'),
-          "dark:shadow-none dark:ring-1 dark:ring-white/5"
-        )}>
-          <Icon className={cn("w-6 h-6", iconColor || (trend === 'up' ? 'text-[var(--brand-accent)]' : trend === 'down' ? 'text-[var(--destructive)]' : 'text-[var(--text-muted)]'))} />
-        </div>
-      </div>
-
-      <div className="flex items-end justify-between relative z-10 mt-4">
-        <div>
-          <p className={cn("text-[40px] font-bold tabular-nums tracking-tighter leading-none transition-colors", valueColor)}>{value}</p>
-          {subtitle && (
-            <div className="mt-3">
-              <p className="text-[12px] font-medium transition-colors text-[var(--text-muted)] lowercase first-letter:uppercase">
-                {subtitle}
-              </p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Subtle background decoration */}
-      <div className="absolute bottom-0 right-0 w-24 h-24 bg-[var(--brand-accent)] opacity-[0.02] rounded-full -mr-8 -mb-8 pointer-events-none transition-colors" />
-    </motion.div>
+      <span className={cn("absolute inset-y-0 left-0 w-1.5", t.bar)} aria-hidden />
+      <span className="flex items-start justify-between gap-2">
+        <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">{title}</span>
+        <Icon className="h-5 w-5 shrink-0 text-[var(--text-muted)]" aria-hidden />
+      </span>
+      <span className="mt-3 flex items-end justify-between gap-2">
+        <span className="text-4xl font-bold tabular-nums leading-none text-[var(--text-primary)]">{value}</span>
+        <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold", t.chip)}>
+          {Trend ? <Trend className="h-3 w-3" aria-hidden /> : <t.icon className="h-3 w-3" aria-hidden />}
+          {t.label}
+        </span>
+      </span>
+      {subtitle && <span className="mt-1.5 text-xs text-[var(--text-secondary)]">{subtitle}</span>}
+    </Tag>
   );
 }

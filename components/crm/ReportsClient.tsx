@@ -19,6 +19,7 @@ import { format, startOfMonth, endOfMonth, eachMonthOfInterval, subMonths, isWit
 import { es } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import type { Appointment, Patient } from "@/types/database";
+import { useLabels } from "@/components/crm/TenantProvider";
 
 interface ReportsClientProps {
   appointments: Appointment[];
@@ -26,6 +27,7 @@ interface ReportsClientProps {
 }
 
 export default function ReportsClient({ appointments, patients }: ReportsClientProps) {
+  const L = useLabels();
   const [mounted, setMounted] = useState(false);
   const [isDark, setIsDark] = useState(false);
   const [colors, setColors] = useState({
@@ -164,7 +166,7 @@ export default function ReportsClient({ appointments, patients }: ReportsClientP
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
         <Card className="bg-[var(--bg-card)] border border-[var(--border-default)] shadow-sm rounded-[24px] p-6 transition-all">
           <CardHeader className="flex flex-row items-center justify-between p-0 mb-6 space-y-0">
-            <CardTitle className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-[0.2em] transition-colors">Total citas</CardTitle>
+            <CardTitle className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-[0.2em] transition-colors">Total de {L.booking.plural.toLowerCase()}</CardTitle>
             <div className="w-12 h-12 bg-[#0284C7]/15 rounded-2xl flex items-center justify-center transition-colors">
               <Calendar className="w-6 h-6 text-[#0284C7] dark:text-[#38BDF8]" />
             </div>
@@ -194,7 +196,7 @@ export default function ReportsClient({ appointments, patients }: ReportsClientP
         </Card>
         <Card className="bg-[var(--bg-card)] border border-[var(--border-default)] shadow-sm rounded-[24px] p-6 transition-all">
           <CardHeader className="flex flex-row items-center justify-between p-0 mb-6 space-y-0">
-            <CardTitle className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-[0.2em] transition-colors">Pacientes totales</CardTitle>
+            <CardTitle className="text-[10px] font-black text-[var(--text-secondary)] uppercase tracking-[0.2em] transition-colors">Total de {L.contact.plural.toLowerCase()}</CardTitle>
             <div className="w-12 h-12 bg-[#0284C7]/15 rounded-2xl flex items-center justify-center transition-colors">
               <Users className="w-6 h-6 text-[#0284C7] dark:text-[#38BDF8]" />
             </div>
@@ -212,7 +214,7 @@ export default function ReportsClient({ appointments, patients }: ReportsClientP
           <CardHeader className="p-0 mb-8">
             <CardTitle className="text-sm font-black text-[var(--text-primary)] flex items-center gap-3 uppercase tracking-tight transition-colors">
               <TrendingUp className="w-5 h-5 text-[var(--brand-accent)]" />
-              Citas por mes
+              {L.booking.plural} por mes
             </CardTitle>
             <CardDescription className="text-xs text-[var(--text-secondary)] font-medium mt-1 transition-colors">Volumen de actividad en los últimos 6 meses</CardDescription>
           </CardHeader>
@@ -244,7 +246,7 @@ export default function ReportsClient({ appointments, patients }: ReportsClientP
           <CardHeader className="p-0 mb-8">
             <CardTitle className="text-sm font-black text-[var(--text-primary)] flex items-center gap-3 uppercase tracking-tight transition-colors">
               <Users className="w-5 h-5 text-[var(--brand-accent)]" />
-              Pacientes nuevos
+              {L.contact.plural} nuevos
             </CardTitle>
             <CardDescription className="text-xs text-[var(--text-secondary)] font-medium mt-1 transition-colors">Crecimiento mensual del directorio</CardDescription>
           </CardHeader>

@@ -42,7 +42,7 @@ function weekday(ahead: number): string {
 }
 
 async function say(page: Page, text: string) {
-  if (!page.url().endsWith("/agents")) await page.goto("/agents");
+  if (!page.url().endsWith("/agents/chat/orchestrator")) await page.goto("/agents/chat/orchestrator");
   const before = await page.getByTestId("chat-agent").count();
   await page.getByTestId("chat-input").fill(text);
   await page.getByTestId("chat-send").click();
@@ -101,7 +101,7 @@ test.describe("Escenario Clinica Medica", () => {
     await expect(cancelCard.getByTestId("admin-only-hint")).toBeVisible();
     await shot(page, "clinica-3-bandeja-cancelacion-staff-bloqueado");
     expect((await page.request.post(`/api/agents/actions/${cancelAction.id}/approve`, { data: {} })).status()).toBe(403);
-    await context.clearCookies();
+    await context.clearCookies({ name: "ravyn_demo_role" });
 
     // 4. El administrador la revisa y la aprueba.
     await page.goto("/agents/inbox");
@@ -145,7 +145,7 @@ test.describe("Escenario Restaurante", () => {
 
   test("grupo de 12: aprobacion obligatoria del administrador desde la bandeja y confirmacion de estado", async ({ page, request, context }) => {
     const before = await listPending(request);
-    const reply = await say(page, `Reserva una mesa para 12 personas a nombre de Hugo Cardenas Lima el ${weekday(3)}`);
+    const reply = await say(page, `Reserva una mesa para 12 personas a nombre de Hugo Cárdenas Lima el ${weekday(3)}`);
     await expect(reply).toHaveAttribute("data-agent", "booking");
     await expect(reply.getByTestId("pending-card")).toBeVisible();
     await expect(reply).toContainText("12 personas");
@@ -161,7 +161,7 @@ test.describe("Escenario Restaurante", () => {
     await expect(card).toContainText("12 personas");
     await expect(card.getByTestId("quick-approve")).toBeDisabled();
     expect((await page.request.post(`/api/agents/actions/${action.id}/approve`, { data: {} })).status()).toBe(403);
-    await context.clearCookies();
+    await context.clearCookies({ name: "ravyn_demo_role" });
 
     // Administrador: revisa el motivo y aprueba.
     await page.goto("/agents/inbox");
@@ -189,7 +189,7 @@ test.describe("Escenario Restaurante", () => {
 
   test("una mesa de 4 personas no es critica: queda pendiente solo por el nivel equilibrado y staff puede aprobarla", async ({ page, request, context }) => {
     const before = await listPending(request);
-    const reply = await say(page, `Reserva una mesa para 4 personas a nombre de Sofia Beltran Aguirre el ${weekday(4)}`);
+    const reply = await say(page, `Reserva una mesa para 4 personas a nombre de Sofía Beltrán Aguirre el ${weekday(4)}`);
     await expect(reply.getByTestId("pending-card")).toBeVisible();
     const action = await newPending(request, before);
     expect(action.payload.critical).toBe(false);
@@ -199,7 +199,7 @@ test.describe("Escenario Restaurante", () => {
     await expect(card.getByTestId("quick-approve")).toBeEnabled();
     await card.getByTestId("quick-approve").click();
     await expect(card).toHaveCount(0);
-    await context.clearCookies();
+    await context.clearCookies({ name: "ravyn_demo_role" });
     expect((await (await request.get(`/api/agents/actions/${action.id}`)).json()).action.status).toBe("executed");
   });
 });

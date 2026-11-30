@@ -4,6 +4,7 @@ import { generateBriefingTool } from "@/lib/agents/analyst";
 import { createTask, logMessage, setReminder } from "./activity_tools";
 import { findStaleOpportunities, getOrgMetrics } from "./analytics_tools";
 import { PARTY_SIZE_APPROVAL_THRESHOLD, cancelBooking, checkAvailability, createBooking, rescheduleBooking } from "./booking_tools";
+import { searchCatalog } from "./catalog_tools";
 import { createContact, searchContact, updateContactNotes } from "./contact_tools";
 import { DISCOUNT_APPROVAL_THRESHOLD, calculateQuote, createOpportunity, updateStage } from "./sales_tools";
 
@@ -24,6 +25,7 @@ export const TOOL_REGISTRY: Record<ToolName, ToolDefinition> = {
   find_stale_opportunities: findStaleOpportunities as ToolDefinition,
   get_org_metrics: getOrgMetrics as ToolDefinition,
   generate_briefing: generateBriefingTool as ToolDefinition,
+  search_catalog: searchCatalog as ToolDefinition,
 };
 
 export function isToolName(name: string): name is ToolName {

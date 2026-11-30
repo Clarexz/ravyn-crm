@@ -10,6 +10,14 @@ const shot = async (page: Page, name: string) => {
 };
 const menu = async (page: Page) => (await page.getByTestId("sidebar-nav").last().locator("a").allTextContents()).map((t) => t.trim());
 
+// Cuentas demo: se cambia de giro desde el selector de /login (equivale a "Cambiar de cuenta").
+const pickAccount = async (page: Page, account: string) => {
+  await page.goto("/login?switch=1");
+  await page.getByTestId(`demo-account-${account}`).click();
+  await page.getByTestId(`demo-user-${account}-admin`).click();
+  await page.waitForURL("**/dashboard");
+};
+
 const setIndustry = async (request: APIRequestContext, industry: string) => {
   const res = await request.patch("/api/organization/schema", { data: { industry } });
   expect(res.ok()).toBeTruthy();
@@ -24,7 +32,7 @@ test.describe("Industria dinamica (Fase 4)", () => {
     expect(await menu(page)).toEqual(["Dashboard", "Citas", "Pacientes", "Servicios", "Presupuestos", "Tratamientos", "Agentes", "Reportes", "Configuración"]);
     await shot(page, "salud-dashboard");
 
-    await page.getByTestId("industry-switcher").selectOption("restaurant");
+    await pickAccount(page, "restaurant");
     await expect(page.getByRole("link", { name: "Reservaciones" }).last()).toBeVisible();
     expect(await menu(page)).toEqual(["Dashboard", "Reservaciones", "Comensales", "Mesas", "Agentes", "Reportes", "Configuración"]);
     await expect(page.getByTestId("sidebar-nav").last().getByRole("link", { name: "Presupuestos" })).toHaveCount(0);
@@ -32,13 +40,13 @@ test.describe("Industria dinamica (Fase 4)", () => {
 
     await page.goto("/appointments");
     await expect(page.getByRole("heading", { name: "Agenda de Reservaciones" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Nueva Reservacion/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Nueva Reservación/ })).toBeVisible();
     await shot(page, "restaurante-reservaciones");
     await page.goto("/patients");
     await expect(page.getByRole("heading", { name: "Directorio de Comensales" })).toBeVisible();
-    await expect(page.getByText("Sofia Beltran Aguirre")).toBeVisible();
+    await expect(page.getByText("Sofía Beltrán Aguirre")).toBeVisible();
     await page.goto("/services");
-    await expect(page.getByRole("heading", { name: "Catálogo de Mesas" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Plano de mesas" })).toBeVisible();
     await expect(page.getByText("Mesa 1 - Terraza (2 personas)")).toBeVisible();
     await shot(page, "restaurante-mesas");
 
@@ -47,7 +55,7 @@ test.describe("Industria dinamica (Fase 4)", () => {
     await expect(page.getByTestId("module-disabled")).toBeVisible();
 
     await page.goto("/dashboard");
-    await page.getByTestId("industry-switcher").selectOption("real_estate");
+    await pickAccount(page, "real_estate");
     await expect(page.getByRole("link", { name: "Visitas" }).last()).toBeVisible();
     expect(await menu(page)).toEqual(["Dashboard", "Visitas", "Prospectos", "Propiedades", "Operaciones", "Agentes", "Reportes", "Configuración"]);
     await shot(page, "inmobiliaria-dashboard");
@@ -55,12 +63,12 @@ test.describe("Industria dinamica (Fase 4)", () => {
     await expect(page.getByRole("heading", { name: "Directorio de Prospectos" })).toBeVisible();
     await shot(page, "inmobiliaria-prospectos");
     await page.goto("/services");
-    await expect(page.getByRole("heading", { name: "Catálogo de Propiedades" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Propiedades" })).toBeVisible();
     await expect(page.getByText("Depto 2 rec. Roma Norte (renta)")).toBeVisible();
     await shot(page, "inmobiliaria-propiedades");
 
     await page.goto("/dashboard");
-    await page.getByTestId("industry-switcher").selectOption("professional_services");
+    await pickAccount(page, "professional_services");
     await expect(page.getByRole("link", { name: "Cotizaciones" }).last()).toBeVisible();
     await page.goto("/budgets");
     await expect(page.getByRole("heading", { name: "Cotizaciones" })).toBeVisible();
@@ -68,7 +76,7 @@ test.describe("Industria dinamica (Fase 4)", () => {
     await shot(page, "servicios-cotizaciones");
 
     await page.goto("/dashboard");
-    await page.getByTestId("industry-switcher").selectOption("health");
+    await pickAccount(page, "health");
     await expect(page.getByRole("link", { name: "Presupuestos" }).last()).toBeVisible();
   });
 
@@ -93,18 +101,17 @@ test.describe("Industria dinamica (Fase 4)", () => {
 
   test("IND-02 (chat): la pantalla de agentes muestra la respuesta orientada a inmuebles", async ({ page, request }) => {
     await setIndustry(request, "real_estate");
-    await page.goto("/agents");
+    await page.goto("/agents/chat/orchestrator");
     await page.getByTestId("chat-input").fill("Hola, buenos dias");
     await page.getByTestId("chat-send").click();
     await expect(page.getByTestId("chat-agent").last()).toContainText("comprar o rentar");
     await shot(page, "inmobiliaria-agentes");
   });
 
-  test("staff no ve el selector ni puede cambiar la vertical", async ({ page, context }) => {
+  test("staff no puede cambiar la vertical", async ({ page, context }) => {
     await context.addCookies([{ name: "ravyn_demo_role", value: "staff", url: "http://localhost:3123" }]);
     await page.goto("/dashboard");
     await expect(page.getByTestId("sidebar-nav").last()).toBeVisible();
-    await expect(page.getByTestId("industry-switcher")).toHaveCount(0);
     const res = await page.request.patch("/api/organization/schema", { data: { industry: "restaurant" } });
     expect(res.status()).toBe(403);
   });
