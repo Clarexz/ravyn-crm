@@ -75,7 +75,7 @@ export function LeadScoringClient() {
           <h1 className="text-3xl font-black text-[var(--text-primary)] flex items-center gap-2">
             <Sparkles className="w-7 h-7 text-violet-500" /> Lead Scoring con IA
           </h1>
-          <p className="text-sm text-[var(--text-secondary)] mt-1">El Agente Analista evalúa a cada paciente en tiempo real</p>
+          <p className="text-sm text-[var(--text-secondary)] mt-1">El Agente de Ventas evalúa a cada paciente en tiempo real</p>
         </div>
         <button onClick={reanalyze} disabled={scanning} className="h-11 px-5 rounded-2xl font-bold text-white text-sm flex items-center gap-2 bg-gradient-to-r from-violet-500 to-sky-500 hover:opacity-90 disabled:opacity-70">
           {scanning ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}

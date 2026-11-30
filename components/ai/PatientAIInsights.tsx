@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Sparkles, Zap, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AIEmailComposer } from "./AIEmailComposer";
+import { patientScore } from "@/lib/ai/routeContext";
 
 interface Props {
   patientName: string;
@@ -37,7 +38,7 @@ const scoreColor = (s: number) => (s >= 75 ? "#10b981" : s >= 45 ? "#f59e0b" : "
 export function PatientAIInsights({ patientName, patientId }: Props) {
   const [open, setOpen] = useState(false);
   const h = hash(`${patientName}${patientId ?? ""}`);
-  const score = 28 + (h % 70);
+  const score = patientScore(patientId ?? "", patientName);
   const prob = Math.min(96, Math.max(12, score - 6 + ((h >> 3) % 12)));
   const ltv = 6000 + ((h >> 5) % 40) * 1000;
   const churn = score >= 70 ? "Bajo" : score >= 45 ? "Medio" : "Alto";

@@ -159,3 +159,8 @@ export function hashScore(seed: string): number {
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
   return h % 100;
 }
+
+/** Puntaje de IA (demo) de un paciente: el mismo en la lista y en su perfil. */
+export function patientScore(id: string, name: string): number {
+  return Math.max(hashScore(id + name), 12);
+}

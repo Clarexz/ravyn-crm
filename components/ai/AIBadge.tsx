@@ -18,9 +18,9 @@ const CLOSE_LEVELS = [
 
 /** Deterministic, fake AI badge for a row. */
 export function AIBadge({ seed, variant = "priority", className }: { seed: string; variant?: "priority" | "close"; className?: string }) {
-  const score = hashScore(seed);
+  const score = Math.max(hashScore(seed), 12);
   const level = (variant === "close" ? CLOSE_LEVELS : LEVELS).find((l) => score >= l.min)!;
-  const text = variant === "close" ? `${level.label} · ${Math.max(score, 12)}%` : `${level.label} · ${Math.max(score, 12)}`;
+  const text = variant === "close" ? `${level.label} · ${score}%` : `${level.label} · ${score}`;
   return (
     <span
       title="Calculado por los agentes de Ravyn AI"

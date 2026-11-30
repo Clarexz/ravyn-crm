@@ -22,27 +22,16 @@ export function AgentContextBar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  // Sporadic agent toasts related to the current view
+  // Una sola notificación del agente al entrar a la vista
   useEffect(() => {
     if (!ctx) return;
-    let alive = true;
-    let timer: ReturnType<typeof setTimeout>;
-    const schedule = (first: boolean) => {
-      timer = setTimeout(() => {
-        if (!alive) return;
-        const msg = ctx.toasts[Math.floor(Math.random() * ctx.toasts.length)];
-        toast(msg, {
-          icon: "🤖",
-          description: `${ctx.viewLabel} · ${new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}`,
-        });
-        schedule(false);
-      }, first ? 6000 : 18000 + Math.random() * 12000);
-    };
-    schedule(true);
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
+    const timer = setTimeout(() => {
+      toast(ctx.toasts[0], {
+        icon: "🤖",
+        description: `${ctx.viewLabel} · ${new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}`,
+      });
+    }, 2500);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 

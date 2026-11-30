@@ -23,6 +23,7 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import agentsConfig from "@/agents.config.json";
+import { useAgentStatus, setAgentStatus } from "@/lib/ai/agentStatus";
 
 type AgentId = "ventas" | "soporte" | "analista" | "seguimiento";
 
@@ -119,10 +120,8 @@ function makeEntry(id: number, active: AgentId[]): LogEntry {
 const agentName = (id: string) => AGENTS.find((a) => a.id === id)?.name ?? id;
 
 export function AgentsCenterClient() {
-  const [enabled, setEnabled] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(AGENTS.map((a) => [a.id, a.enabled]))
-  );
-  const [running, setRunning] = useState(true);
+  const { enabled, running } = useAgentStatus();
+  const setRunning = (fn: (r: boolean) => boolean) => setAgentStatus((s) => ({ ...s, running: fn(s.running) }));
   const [log, setLog] = useState<LogEntry[]>([]);
   const [stats, setStats] = useState<Record<string, number>>({ ventas: 128, soporte: 342, analista: 57, seguimiento: 215 });
   const [busy, setBusy] = useState<string | null>(null);
@@ -163,12 +162,10 @@ export function AgentsCenterClient() {
   const total = Object.values(stats).reduce((a, b) => a + b, 0);
 
   const toggleAgent = (id: string) => {
-    setEnabled((e) => {
-      const next = { ...e, [id]: !e[id] };
-      toast(next[id] ? `✅ ${agentName(id)} activado` : `⏸️ ${agentName(id)} en pausa`, {
-        description: "Cambio aplicado al orquestador en tiempo real",
-      });
-      return next;
+    const on = !enabled[id];
+    setAgentStatus((s) => ({ ...s, enabled: { ...s.enabled, [id]: on } }));
+    toast(on ? `✅ ${agentName(id)} activado` : `⏸️ ${agentName(id)} en pausa`, {
+      description: "Cambio aplicado al orquestador en tiempo real",
     });
   };
 
@@ -186,10 +183,10 @@ export function AgentsCenterClient() {
           <div>
             <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-white/60">
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                {running && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />}
+                <span className={cn("relative inline-flex rounded-full h-2 w-2", running ? "bg-emerald-400" : "bg-white/40")} />
               </span>
-              Orquestador en línea · {agentsConfig.orchestration.orchestrator.strategy}
+              Orquestador {running ? "en línea" : "en pausa"} · {agentsConfig.orchestration.orchestrator.strategy}
             </div>
             <h1 className="mt-3 text-3xl md:text-4xl font-black tracking-tight flex items-center gap-3">
               <Sparkles className="w-8 h-8 text-fuchsia-300" /> Centro de Agentes IA

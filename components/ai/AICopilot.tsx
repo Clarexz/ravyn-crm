@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Sparkles, X, Send, Loader2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useAgentStatus, onlineCount } from "@/lib/ai/agentStatus";
 
 type Action = { label: string; toast: string };
 type Canned = { keywords: string[]; steps: string[]; answer: string; actions?: Action[] };
@@ -27,7 +28,7 @@ const SUGGESTIONS = [
 ];
 
 const WELCOME =
-  "¡Hola! Soy **Ravyn Copilot**, tu asistente con 4 agentes especializados (Analista, Ventas, Agenda y Seguimiento).\n\nPuedo analizar tu clínica, redactar mensajes y sugerir acciones. ¿Por dónde empezamos?";
+  "¡Hola! Soy **Ravyn Copilot**, tu asistente con 4 agentes especializados (Analista, Ventas, Soporte y Seguimiento).\n\nPuedo analizar tu clínica, redactar mensajes y sugerir acciones. ¿Por dónde empezamos?";
 
 const CANNED: Canned[] = [
   {
@@ -41,44 +42,44 @@ const CANNED: Canned[] = [
       "Analicé 248 pacientes y estos son los **5 con mayor probabilidad de agendar** esta semana:\n- **María Fernanda Ruiz** — 92%. Presupuesto de ortodoncia por $18,500 MXN pendiente\n- **Carlos Hernández López** — 87%. Limpieza semestral vencida hace 2 semanas\n- **Daniela Ortega** — 81%. Abrió 3 veces su presupuesto de blanqueamiento\n- **Jorge Alberto Sánchez** — 76%. Cancelación reciente, quiere reprogramar\n- **Lucía Mendoza** — 71%. Historial de puntualidad excelente\n\nContactarlos hoy podría generar hasta **$41,200 MXN** en ingresos.",
     actions: [
       { label: "Agendar seguimiento", toast: "✨ Acción enviada al Agente de Seguimiento" },
-      { label: "Enviar WhatsApp", toast: "✨ Mensajes en cola en el Agente de Comunicación" },
+      { label: "Enviar WhatsApp", toast: "✨ Mensajes en cola en el Agente de Seguimiento" },
     ],
   },
   {
     keywords: ["agenda", "hoy", "citas"],
     steps: [
-      "📅 Agente de Agenda revisando citas del día…",
+      "📅 Agente de Soporte revisando citas del día…",
       "🔍 Agente Analista detectando huecos…",
       "✅ Respuesta generada",
     ],
     answer:
       "**Resumen de hoy** — 9 citas programadas:\n- **09:00** Ana Paola Vargas — Limpieza dental\n- **10:30** Roberto Díaz — Endodoncia (2ª sesión)\n- **12:00** Sofía Castillo — Valoración de ortodoncia\n- **16:00** Miguel Ángel Torres — Resina\n- **17:30** Valeria Navarro — Blanqueamiento\n\nTienes **2 huecos libres** (13:00 y 15:00) y **1 paciente con riesgo de inasistencia** (Roberto Díaz, 38%). Recomiendo confirmar por WhatsApp.",
-    actions: [{ label: "Confirmar citas", toast: "✨ Acción enviada al Agente de Agenda" }],
+    actions: [{ label: "Confirmar citas", toast: "✨ Acción enviada al Agente de Seguimiento" }],
   },
   {
     keywords: ["recordatorio", "inactivos", "inactivo", "mensaje"],
     steps: [
       "🔍 Agente Analista identificando pacientes inactivos…",
-      "✍️ Agente de Comunicación redactando mensaje…",
+      "✍️ Agente de Seguimiento redactando mensaje…",
       "✅ Respuesta generada",
     ],
     answer:
       "Encontré **37 pacientes inactivos** (más de 6 meses sin visita). Aquí tienes un borrador:\n\n*\"Hola [Nombre], te extrañamos en tu clínica dental. Ya pasaron más de 6 meses desde tu última revisión. Esta semana tenemos **limpieza dental con 20% de descuento** ($560 MXN en lugar de $700). ¿Te agendo un horario? Responde a este mensaje 🦷\"*\n\nTasa de respuesta estimada: **24%** (≈9 citas, $6,300 MXN).",
     actions: [
-      { label: "Generar campaña", toast: "✨ Acción enviada al Agente de Campañas" },
+      { label: "Generar campaña", toast: "✨ Acción enviada al Agente de Seguimiento" },
       { label: "Programar envío", toast: "✨ Envío programado para mañana 10:00 am" },
     ],
   },
   {
     keywords: ["ingreso", "ingresos", "ventas", "dinero", "facturación", "mes"],
     steps: [
-      "💰 Agente Financiero consolidando pagos…",
+      "💰 Agente Analista consolidando pagos…",
       "🧠 Agente Ventas comparando con mes anterior…",
       "✅ Respuesta generada",
     ],
     answer:
       "**Ingresos del mes: $184,350 MXN** (+12.4% vs. mes anterior).\n- **Ortodoncia:** $68,200 MXN (37%)\n- **Endodoncia:** $41,500 MXN (23%)\n- **Limpiezas y prevención:** $32,650 MXN (18%)\n- **Estética dental:** $42,000 MXN (22%)\n\nVas al **86% de tu meta** de $214,000 MXN. Hay **$29,650 MXN** en presupuestos pendientes que podrían cerrar la brecha.",
-    actions: [{ label: "Ver reporte", toast: "✨ Reporte financiero enviado al Agente de Reportes" }],
+    actions: [{ label: "Ver reporte", toast: "✨ Reporte financiero enviado al Agente Analista" }],
   },
   {
     keywords: ["tratamiento", "tratamientos", "promocionar", "promoción", "campaña"],
@@ -89,7 +90,7 @@ const CANNED: Canned[] = [
     ],
     answer:
       "Los **3 tratamientos con mejor oportunidad** este mes:\n- **Blanqueamiento dental** — margen 68%, demanda +31%. Ticket promedio $3,800 MXN\n- **Alineadores invisibles** — 14 pacientes con interés registrado. Potencial: $150,000 MXN\n- **Limpieza + fluorización infantil** — temporada de regreso a clases, 22 familias elegibles\n\nSugiero una campaña de **2 semanas** combinando WhatsApp y correo.",
-    actions: [{ label: "Generar campaña", toast: "✨ Acción enviada al Agente de Campañas" }],
+    actions: [{ label: "Generar campaña", toast: "✨ Acción enviada al Agente de Seguimiento" }],
   },
 ];
 
@@ -102,7 +103,7 @@ const FALLBACK: Canned = {
   ],
   answer:
     "Revisé los datos de tu clínica y esto es lo más relevante:\n- **248 pacientes activos**, 37 inactivos con potencial de reactivación\n- **Tasa de asistencia:** 91% (+3 pts este mes)\n- **Presupuestos pendientes:** 12 por $96,400 MXN\n\nPuedo profundizar en agenda, ingresos, campañas o seguimiento de pacientes. ¿Qué te gustaría ver?",
-  actions: [{ label: "Ver reporte", toast: "✨ Acción enviada al Agente de Reportes" }],
+  actions: [{ label: "Ver reporte", toast: "✨ Acción enviada al Agente Analista" }],
 };
 
 function findResponse(input: string): Canned {
@@ -157,6 +158,7 @@ function RichText({ text, cursor }: { text: string; cursor?: boolean }) {
 export function AICopilot() {
   const pathname = usePathname();
   const viewCtx = getViewContext(pathname);
+  const online = onlineCount(useAgentStatus());
   const [hasNews, setHasNews] = useState(false);
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([
@@ -260,7 +262,7 @@ export function AICopilot() {
                 <p className="text-sm font-semibold text-[var(--text-primary)]">Ravyn Copilot</p>
                 <p className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                   <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  4 agentes en línea
+                  {online} {online === 1 ? "agente en línea" : "agentes en línea"}
                 </p>
               </div>
               <button
@@ -382,7 +384,7 @@ export function AICopilot() {
       </AnimatePresence>
 
       <div className={cn("group fixed bottom-6 right-6 z-50", open && "hidden sm:block")}>
-        <span className="pointer-events-none absolute right-16 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] px-3 py-1.5 text-xs text-[var(--text-primary)] opacity-0 shadow-lg transition group-hover:opacity-100">
+        <span className={cn("pointer-events-none absolute right-16 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] px-3 py-1.5 text-xs text-[var(--text-primary)] opacity-0 shadow-lg transition group-hover:opacity-100", open && "hidden")}>
           Copiloto Ravyn AI
         </span>
         <button
@@ -390,23 +392,11 @@ export function AICopilot() {
           aria-label="Copiloto Ravyn AI"
           className="relative flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-sky-500 text-white shadow-xl transition hover:scale-105"
         >
-          {!open && (
-            <span className="absolute inset-0 -z-10 animate-ping rounded-full bg-violet-500/40" />
-          )}
           {open ? <X className="h-6 w-6" /> : <Sparkles className="h-6 w-6" />}
           {!open && hasNews && (
             <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-black ring-2 ring-[var(--bg-surface)]">1</span>
           )}
         </button>
-        {!open && hasNews && viewCtx && (
-          <button
-            onClick={() => setOpen(true)}
-            className="absolute bottom-16 right-0 w-64 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-3 text-left text-xs text-[var(--text-primary)] shadow-xl animate-in fade-in"
-          >
-            <span className="block text-[10px] font-black uppercase tracking-widest text-violet-500">{viewCtx.agentName}</span>
-            {viewCtx.status[1]}
-          </button>
-        )}
       </div>
     </>
   );
