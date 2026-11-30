@@ -1,0 +1,111 @@
+{
+  "$schema": "./docs/schemas/agents.schema.json",
+  "version": "2.0.0",
+  "project": "Ravyn CRM",
+  "description": "Configuración y orquestación de los agentes de IA de Ravyn CRM (clínicas dentales).",
+  "environment": "demo",
+
+  "defaults": {
+    "provider": "anthropic",
+    "model": "claude-sonnet",
+    "temperature": 0.3,
+    "maxTokens": 2048,
+    "language": "es-MX",
+    "timeoutSeconds": 30,
+    "retries": 2
+  },
+
+  "agents": [
+    {
+      "id": "ventas",
+      "name": "Agente de Ventas",
+      "enabled": true,
+      "model": "claude-opus",
+      "role": "Detecta pacientes con presupuestos pendientes, calcula su probabilidad de cierre y sugiere la siguiente mejor acción.",
+      "tools": ["leer_pacientes", "leer_presupuestos", "calcular_lead_score", "redactar_correo"],
+      "triggers": [
+        { "event": "presupuesto.creado" },
+        { "event": "presupuesto.sin_respuesta", "afterDays": 3 }
+      ],
+      "output": "lead_score + siguiente_accion"
+    },
+    {
+      "id": "soporte",
+      "name": "Agente de Soporte",
+      "enabled": true,
+      "model": "claude-haiku",
+      "role": "Responde dudas frecuentes de pacientes (horarios, precios, servicios) y agenda o reprograma citas.",
+      "tools": ["leer_servicios", "consultar_agenda", "crear_cita", "enviar_whatsapp"],
+      "triggers": [
+        { "event": "mensaje.entrante", "channel": "whatsapp" },
+        { "event": "chat.copiloto" }
+      ],
+      "output": "respuesta_paciente",
+      "escalateTo": "humano"
+    },
+    {
+      "id": "analista",
+      "name": "Agente Analista",
+      "enabled": true,
+      "model": "claude-opus",
+      "role": "Analiza citas, ingresos y servicios para generar insights y alertas en el dashboard y reportes.",
+      "tools": ["leer_citas", "leer_reportes", "generar_insight", "detectar_anomalias"],
+      "triggers": [
+        { "schedule": "0 8 * * *", "description": "Todos los días a las 8:00 AM" },
+        { "event": "reporte.solicitado" }
+      ],
+      "output": "insights_dashboard"
+    },
+    {
+      "id": "seguimiento",
+      "name": "Agente de Seguimiento",
+      "enabled": true,
+      "model": "claude-sonnet",
+      "role": "Envía recordatorios de citas, mensajes post-tratamiento y reactiva pacientes inactivos.",
+      "tools": ["consultar_agenda", "redactar_correo", "enviar_whatsapp", "actualizar_paciente"],
+      "triggers": [
+        { "event": "cita.creada" },
+        { "event": "cita.completada" },
+        { "event": "paciente.inactivo", "afterDays": 180 }
+      ],
+      "output": "mensaje_enviado"
+    }
+  ],
+
+  "orchestration": {
+    "orchestrator": {
+      "id": "orquestador",
+      "model": "claude-opus",
+      "strategy": "router",
+      "description": "Recibe cada evento del CRM, decide qué agente lo atiende y coordina los relevos (handoffs) entre agentes."
+    },
+    "flow": [
+      { "step": 1, "agent": "soporte",     "action": "Atiende al paciente y agenda la cita",          "handoffTo": "seguimiento" },
+      { "step": 2, "agent": "seguimiento", "action": "Envía recordatorio y confirma asistencia",       "handoffTo": "ventas" },
+      { "step": 3, "agent": "ventas",      "action": "Da seguimiento al presupuesto y calcula score", "handoffTo": "analista" },
+      { "step": 4, "agent": "analista",    "action": "Registra resultados y actualiza insights",       "handoffTo": null }
+    ],
+    "parallel": ["analista"],
+    "humanInTheLoop": {
+      "enabled": true,
+      "requireApprovalFor": ["enviar_whatsapp", "crear_cita"]
+    }
+  },
+
+  "memory": {
+    "type": "shared",
+    "store": "supabase",
+    "retentionDays": 90
+  },
+
+  "guardrails": {
+    "noDatosMedicosSensibles": true,
+    "maxMensajesPorPacientePorDia": 2,
+    "horarioPermitido": "08:00-20:00"
+  },
+
+  "logging": {
+    "level": "info",
+    "showInDashboard": true
+  }
+}
