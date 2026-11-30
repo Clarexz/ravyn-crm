@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import { usePathname } from "next/navigation";
+import { getViewContext } from "@/lib/ai/routeContext";
 import { AnimatePresence, motion } from "framer-motion";
 import { Sparkles, X, Send, Loader2, Check } from "lucide-react";
 import { toast } from "sonner";
@@ -153,6 +155,9 @@ function RichText({ text, cursor }: { text: string; cursor?: boolean }) {
 }
 
 export function AICopilot() {
+  const pathname = usePathname();
+  const viewCtx = getViewContext(pathname);
+  const [hasNews, setHasNews] = useState(false);
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([
     { id: 0, role: "assistant", text: WELCOME },
@@ -165,6 +170,23 @@ export function AICopilot() {
   const idRef = useRef(1);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Contextual greeting per view
+  useEffect(() => {
+    const ctx = getViewContext(pathname);
+    setMessages((prev) =>
+      prev.length <= 1
+        ? [{ id: 0, role: "assistant", text: ctx ? ctx.greeting + "\n\n¿Quieres que profundice o que ejecute alguna acción?" : WELCOME }]
+        : ctx
+          ? [...prev, { id: Date.now(), role: "assistant" as const, text: "📍 " + ctx.greeting }]
+          : prev
+    );
+    if (ctx) setHasNews(true);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (open) setHasNews(false);
+  }, [open]);
 
   useEffect(() => {
     const t = timers.current;
@@ -281,7 +303,7 @@ export function AICopilot() {
 
               {messages.length === 1 && !busy && (
                 <div className="flex flex-wrap gap-2 pt-1">
-                  {SUGGESTIONS.map((s) => (
+                  {(viewCtx?.suggestions ?? SUGGESTIONS).map((s) => (
                     <button
                       key={s}
                       onClick={() => send(s)}
@@ -372,7 +394,19 @@ export function AICopilot() {
             <span className="absolute inset-0 -z-10 animate-ping rounded-full bg-violet-500/40" />
           )}
           {open ? <X className="h-6 w-6" /> : <Sparkles className="h-6 w-6" />}
+          {!open && hasNews && (
+            <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-black ring-2 ring-[var(--bg-surface)]">1</span>
+          )}
         </button>
+        {!open && hasNews && viewCtx && (
+          <button
+            onClick={() => setOpen(true)}
+            className="absolute bottom-16 right-0 w-64 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-3 text-left text-xs text-[var(--text-primary)] shadow-xl animate-in fade-in"
+          >
+            <span className="block text-[10px] font-black uppercase tracking-widest text-violet-500">{viewCtx.agentName}</span>
+            {viewCtx.status[1]}
+          </button>
+        )}
       </div>
     </>
   );

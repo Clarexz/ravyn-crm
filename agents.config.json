@@ -85,6 +85,15 @@
       { "step": 3, "agent": "ventas",      "action": "Da seguimiento al presupuesto y calcula score", "handoffTo": "analista" },
       { "step": 4, "agent": "analista",    "action": "Registra resultados y actualiza insights",       "handoffTo": null }
     ],
+    "viewAssignments": {
+      "/dashboard":    { "agent": "analista",    "mode": "insights" },
+      "/appointments": { "agent": "seguimiento", "mode": "recordatorios" },
+      "/patients":     { "agent": "ventas",      "mode": "lead_scoring" },
+      "/services":     { "agent": "analista",    "mode": "demanda" },
+      "/budgets":      { "agent": "ventas",      "mode": "cierre" },
+      "/reports":      { "agent": "analista",    "mode": "reportes" },
+      "/settings":     { "agent": "soporte",     "mode": "configuracion" }
+    },
     "parallel": ["analista"],
     "humanInTheLoop": {
       "enabled": true,

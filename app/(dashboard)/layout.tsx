@@ -3,6 +3,7 @@ import { Header } from "@/components/crm/Header";
 import { NewAppointmentProvider } from "@/components/crm/NewAppointmentContext";
 import { NewAppointmentModal } from "@/components/crm/NewAppointmentModal";
 import { Toaster } from "@/components/ui/sonner";
+import { AgentContextBar } from "@/components/ai/AgentContextBar";
 import { AICopilot } from "@/components/ai/AICopilot";
 import { getClinicContext } from "@/lib/supabase/auth";
 
@@ -42,6 +43,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <div className="flex-1 bg-[var(--bg-surface)] my-4 mr-4 ml-0 rounded-[32px] flex flex-col min-w-0 overflow-hidden relative shadow-xl border border-[var(--border-default)] transition-colors duration-300">
           <Header />
           <main className="flex-1 overflow-y-auto p-6 md:p-8 no-scrollbar scroll-smooth">
+            <AgentContextBar />
             {children}
           </main>
         </div>

@@ -5,6 +5,7 @@ import { Search, Plus, Receipt, FileDown, Trash2, Eye, Users, Loader2 } from "lu
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { useRouter } from "next/navigation";
+import { AIBadge } from "@/components/ai/AIBadge";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -121,6 +122,7 @@ export function BudgetsClient({ budgets: initialBudgets }: BudgetsClientProps) {
                      <div className="flex items-center gap-3">
                         <span className="text-[10px] font-black text-[var(--brand-accent)] tracking-widest">{b.budget_number}</span>
                         <p className="text-lg font-black text-[var(--text-primary)] truncate leading-none transition-colors">{b.responsible_name}</p>
+                        <AIBadge seed={b.id} variant="close" className="hidden sm:inline-flex" />
                      </div>
                      <div className="flex items-center gap-4 mt-2 transition-colors">
                         <div className="flex items-center gap-1.5 text-[var(--text-secondary)]">
