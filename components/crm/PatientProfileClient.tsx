@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { AppointmentStatusBadge } from "@/components/crm/AppointmentStatusBadge";
+import { PatientAIInsights } from "@/components/ai/PatientAIInsights";
 import type { Patient, Appointment } from "@/types/database";
 
 interface PatientProfileClientProps {
@@ -106,6 +107,8 @@ export function PatientProfileClient({ patient: initialPatient, appointments }: 
           </div>
         )}
       </div>
+
+      <PatientAIInsights patientName={patient.full_name} patientId={patient.id} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Left Column: Essential Info Card */}

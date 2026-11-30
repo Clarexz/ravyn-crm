@@ -2,6 +2,8 @@ import { Sidebar } from "@/components/crm/Sidebar";
 import { Header } from "@/components/crm/Header";
 import { NewAppointmentProvider } from "@/components/crm/NewAppointmentContext";
 import { NewAppointmentModal } from "@/components/crm/NewAppointmentModal";
+import { Toaster } from "@/components/ui/sonner";
+import { AICopilot } from "@/components/ai/AICopilot";
 import { getClinicContext } from "@/lib/supabase/auth";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -45,6 +47,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </div>
 
       </div>
+      <AICopilot />
+      <Toaster richColors position="top-right" />
       <NewAppointmentModal clinicId={clinicId} clinicName={clinicName} />
     </NewAppointmentProvider>
   );

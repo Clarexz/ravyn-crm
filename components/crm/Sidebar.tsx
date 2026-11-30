@@ -14,6 +14,8 @@ import {
   BarChart3,
   Tag,
   Receipt,
+  Sparkles,
+  Bot,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -24,10 +26,13 @@ interface NavItem {
   href: string;
   label: string;
   icon: React.ElementType;
+  ai?: boolean;
 }
 
 const navItems: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/ai-agents", label: "Agentes IA", icon: Bot, ai: true },
+  { href: "/ai-insights", label: "Lead Scoring IA", icon: Sparkles, ai: true },
   { href: "/appointments", label: "Citas", icon: Calendar },
   { href: "/patients", label: "Pacientes", icon: Users },
   { href: "/services", label: "Servicios", icon: Tag },
@@ -90,6 +95,11 @@ export function Sidebar({
             >
               <Icon className={cn("w-5 h-5 shrink-0 transition-colors", isActive ? "text-[var(--accent)]" : "text-[var(--sidebar-text)]")} />
               {item.label}
+              {item.ai && (
+                <span className="ml-auto text-[8px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md bg-gradient-to-r from-violet-500 to-sky-500 text-white">
+                  IA
+                </span>
+              )}
             </Link>
           );
         })}
