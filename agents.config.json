@@ -1,0 +1,260 @@
+{
+  "version": "3.0.0",
+  "project": "Ravyn CRM",
+  "description": "Configuración y orquestación de los agentes de IA de Ravyn CRM (multi-industria, esquema v2). Los ids coinciden con los nombres de agente de lib/agents.",
+  "environment": "demo",
+  "defaults": {
+    "provider": "anthropic",
+    "model": "claude-sonnet-5-5",
+    "temperature": 0.3,
+    "maxTokens": 2048,
+    "language": "es-MX",
+    "timeoutSeconds": 30,
+    "retries": 2
+  },
+  "agents": [
+    {
+      "id": "orchestrator",
+      "name": "Orquestador",
+      "enabled": true,
+      "model": "claude-haiku-5-5",
+      "role": "Clasifica cada petición y la turna al agente especialista indicado. No ejecuta herramientas por sí mismo.",
+      "tools": [],
+      "triggers": [
+        {
+          "event": "chat.mensaje"
+        }
+      ],
+      "output": "agente_destino"
+    },
+    {
+      "id": "receptionist",
+      "name": "Recepcionista",
+      "enabled": true,
+      "model": "claude-sonnet-5-5",
+      "role": "Primera atención: busca contactos, da de alta nuevos y registra notas.",
+      "tools": [
+        "search_contact",
+        "create_contact",
+        "update_contact_notes",
+        "log_message",
+        "check_availability",
+        "search_catalog"
+      ],
+      "triggers": [
+        {
+          "event": "contacto.creado"
+        },
+        {
+          "event": "chat.mensaje"
+        }
+      ],
+      "output": "ficha_contacto"
+    },
+    {
+      "id": "sales",
+      "name": "Ventas",
+      "enabled": true,
+      "model": "claude-sonnet-5-5",
+      "role": "Cotiza presupuestos, abre oportunidades, las avanza por el embudo y calcula la probabilidad de cierre.",
+      "tools": [
+        "search_contact",
+        "create_opportunity",
+        "update_stage",
+        "calculate_quote",
+        "log_message",
+        "create_task",
+        "search_catalog"
+      ],
+      "triggers": [
+        {
+          "event": "presupuesto.creado"
+        },
+        {
+          "event": "presupuesto.sin_respuesta",
+          "afterDays": 3
+        }
+      ],
+      "output": "probabilidad_cierre + siguiente_accion"
+    },
+    {
+      "id": "booking",
+      "name": "Agenda",
+      "enabled": true,
+      "model": "claude-sonnet-5-5",
+      "role": "Consulta disponibilidad y crea, reprograma o cancela citas.",
+      "tools": [
+        "search_contact",
+        "check_availability",
+        "create_booking",
+        "reschedule_booking",
+        "cancel_booking",
+        "search_catalog"
+      ],
+      "triggers": [
+        {
+          "event": "cita.solicitada"
+        },
+        {
+          "event": "cita.creada"
+        }
+      ],
+      "output": "cita_gestionada"
+    },
+    {
+      "id": "follow_up",
+      "name": "Seguimiento",
+      "enabled": true,
+      "model": "claude-sonnet-5-5",
+      "role": "Detecta oportunidades detenidas y programa recordatorios y tareas de seguimiento.",
+      "tools": [
+        "search_contact",
+        "find_stale_opportunities",
+        "create_task",
+        "set_reminder",
+        "log_message"
+      ],
+      "triggers": [
+        {
+          "event": "cita.completada"
+        },
+        {
+          "event": "oportunidad.sin_respuesta",
+          "afterDays": 3
+        },
+        {
+          "event": "contacto.inactivo",
+          "afterDays": 180
+        }
+      ],
+      "output": "recordatorio_programado"
+    },
+    {
+      "id": "analyst",
+      "name": "Analista",
+      "enabled": true,
+      "model": "claude-sonnet-5-5",
+      "role": "Resume métricas, ingresos y conversión en un reporte ejecutivo y alertas para el dashboard.",
+      "tools": [
+        "get_org_metrics",
+        "find_stale_opportunities",
+        "generate_briefing"
+      ],
+      "triggers": [
+        {
+          "schedule": "0 8 * * *",
+          "description": "Todos los días a las 8:00 AM"
+        },
+        {
+          "event": "reporte.solicitado"
+        }
+      ],
+      "output": "resumen_ejecutivo"
+    }
+  ],
+  "orchestration": {
+    "orchestrator": {
+      "id": "orchestrator",
+      "model": "claude-haiku-5-5",
+      "strategy": "router",
+      "description": "Recibe cada petición, decide qué agente la atiende y coordina los relevos (handoffs) entre agentes."
+    },
+    "flow": [
+      {
+        "step": 1,
+        "agent": "receptionist",
+        "action": "Atiende al contacto y registra sus datos",
+        "handoffTo": "booking"
+      },
+      {
+        "step": 2,
+        "agent": "booking",
+        "action": "Revisa disponibilidad y agenda la cita",
+        "handoffTo": "follow_up"
+      },
+      {
+        "step": 3,
+        "agent": "follow_up",
+        "action": "Envía recordatorios y reactiva oportunidades detenidas",
+        "handoffTo": "sales"
+      },
+      {
+        "step": 4,
+        "agent": "sales",
+        "action": "Cotiza, da seguimiento al presupuesto y calcula la probabilidad de cierre",
+        "handoffTo": "analyst"
+      },
+      {
+        "step": 5,
+        "agent": "analyst",
+        "action": "Registra resultados y actualiza insights",
+        "handoffTo": null
+      }
+    ],
+    "viewAssignments": {
+      "/dashboard": {
+        "agent": "analyst",
+        "mode": "insights"
+      },
+      "/appointments": {
+        "agent": "booking",
+        "mode": "recordatorios"
+      },
+      "/patients": {
+        "agent": "receptionist",
+        "mode": "prioridad_contactos"
+      },
+      "/budgets": {
+        "agent": "sales",
+        "mode": "cierre"
+      },
+      "/pipeline": {
+        "agent": "follow_up",
+        "mode": "seguimiento"
+      },
+      "/services": {
+        "agent": "analyst",
+        "mode": "demanda"
+      },
+      "/reports": {
+        "agent": "analyst",
+        "mode": "reportes"
+      },
+      "/settings": {
+        "agent": "orchestrator",
+        "mode": "configuracion"
+      },
+      "/agents": {
+        "agent": "orchestrator",
+        "mode": "coordinacion"
+      }
+    },
+    "parallel": [
+      "analyst"
+    ],
+    "humanInTheLoop": {
+      "enabled": true,
+      "requireApprovalFor": [
+        "create_booking",
+        "reschedule_booking",
+        "cancel_booking",
+        "create_opportunity",
+        "update_stage"
+      ]
+    }
+  },
+  "memory": {
+    "type": "shared",
+    "store": "supabase",
+    "retentionDays": 90
+  },
+  "guardrails": {
+    "noDatosSensibles": true,
+    "maxMensajesPorContactoPorDia": 2,
+    "horarioPermitido": "08:00-20:00"
+  },
+  "logging": {
+    "level": "info",
+    "showInDashboard": true
+  }
+}

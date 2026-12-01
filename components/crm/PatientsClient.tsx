@@ -7,6 +7,7 @@ import { Search, Plus, ChevronRight } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { toast } from "sonner";
+import { AIBadge } from "@/components/ai/AIBadge";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -156,7 +157,7 @@ export default function PatientsClient({ patients }: { patients: Patient[] }) {
                     <span className="text-base font-black uppercase">{patient.full_name.charAt(0)}</span>
                   </div>
                   <div className="min-w-0">
-                    <p className="text-lg font-black text-[var(--text-primary)] truncate leading-none">{patient.full_name}</p>
+                    <div className="flex items-center gap-2 min-w-0"><p className="text-lg font-black text-[var(--text-primary)] truncate leading-none">{patient.full_name}</p><AIBadge seed={patient.id + patient.full_name} className="hidden sm:inline-flex" /></div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2">
                       <p className={cn("text-[10px] font-bold uppercase tracking-wider transition-all text-[var(--text-secondary)] selectable", !patient.phone && "opacity-30 dark:opacity-35")}>
                         {patient.phone ?? "Sin teléfono"}

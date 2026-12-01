@@ -8,6 +8,8 @@ import { TenantProvider } from "@/components/crm/TenantProvider";
 import { NavigationLoader } from "@/components/crm/NavigationLoader";
 import { ModuleGate } from "@/components/crm/ModuleGate";
 import { loadTenantConfig } from "@/lib/industry/server";
+import { AgentContextBar } from "@/components/ai/AgentContextBar";
+import { AICopilot } from "@/components/ai/AICopilot";
 import { resolveTenantConfig } from "@/lib/industry/packs";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -51,6 +53,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <Header />
           <NavigationLoader>
             <main className="flex-1 overflow-y-auto p-6 md:p-8 no-scrollbar scroll-smooth">
+              <AgentContextBar />
               <ModuleGate>{children}</ModuleGate>
             </main>
           </NavigationLoader>
@@ -58,6 +61,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
       </div>
       <Toaster position="top-right" richColors />
+      <AICopilot />
       <NewAppointmentModal clinicId={clinicId} clinicName={clinicName} />
     </NewAppointmentProvider>
     </TenantProvider>
