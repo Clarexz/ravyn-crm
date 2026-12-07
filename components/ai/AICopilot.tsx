@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Sparkles, X, Send, Loader2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { AIAvatar, TypingDots } from "@/components/ai/fx";
 
 type Action = { label: string; toast: string };
 type Canned = { keywords: string[]; steps: string[]; answer: string; actions?: Action[] };
@@ -129,12 +130,12 @@ function RichText({ text, cursor }: { text: string; cursor?: boolean }) {
       {lines.map((line, i) => {
         const last = i === lines.length - 1;
         const cur = cursor && last ? (
-          <span className="ml-0.5 inline-block h-3.5 w-[2px] translate-y-0.5 animate-pulse bg-[var(--brand-accent)]" />
+          <span className="ml-0.5 inline-block h-3.5 w-[2px] translate-y-0.5 animate-pulse bg-[var(--text-primary)]" />
         ) : null;
         if (line.startsWith("- ")) {
           return (
             <div key={i} className="flex gap-2 pl-1">
-              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--brand-accent)]" />
+              <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--text-muted)]" />
               <span>
                 {renderInline(line.slice(2))}
                 {cur}
@@ -246,21 +247,28 @@ export function AICopilot() {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 24, scale: 0.95 }}
+            initial={{ opacity: 0, y: 12, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.95 }}
-            transition={{ type: "spring", stiffness: 300, damping: 28 }}
+            exit={{ opacity: 0, y: 12, scale: 0.98 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
             className="fixed inset-x-0 bottom-0 z-50 flex h-[100dvh] origin-bottom-right flex-col overflow-hidden border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-2xl sm:inset-x-auto sm:bottom-24 sm:right-6 sm:h-[600px] sm:max-h-[calc(100vh-7rem)] sm:w-[400px] sm:rounded-3xl"
           >
-            <div className="flex items-center gap-3 border-b border-[var(--border-default)] bg-gradient-to-r from-violet-500/15 to-sky-500/15 px-4 py-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-sky-500 text-white">
-                <Sparkles className="h-4 w-4" />
-              </div>
+            <div className="flex items-center gap-3 border-b border-[var(--border-default)] px-4 py-3">
+              <AIAvatar size={32} />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-[var(--text-primary)]">Ravyn Copilot</p>
-                <p className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  4 agentes en línea
+                <p className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">Ravyn Copilot</p>
+                <p className="flex h-4 items-center gap-1.5 text-xs text-[var(--text-muted)]">
+                  {busy ? (
+                    <>
+                      <TypingDots className="text-[var(--text-secondary)]" />
+                      {typing !== null ? "Escribiendo" : "Consultando agentes"}
+                    </>
+                  ) : (
+                    <>
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      4 agentes disponibles
+                    </>
+                  )}
                 </p>
               </div>
               <button
@@ -274,31 +282,39 @@ export function AICopilot() {
 
             <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
               {messages.map((m) => (
-                <div key={m.id} className={cn("flex flex-col", m.role === "user" ? "items-end" : "items-start")}>
-                  <div
-                    className={cn(
-                      "max-w-[88%] rounded-3xl px-4 py-2.5",
-                      m.role === "user"
-                        ? "rounded-br-lg bg-gradient-to-br from-violet-500 to-sky-500 text-sm text-white"
-                        : "rounded-bl-lg border border-[var(--border-default)] bg-[var(--bg-card)] text-[var(--text-secondary)]"
-                    )}
-                  >
-                    {m.role === "user" ? m.text : <RichText text={m.text} />}
+                <motion.div
+                  key={m.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                  className={cn("flex flex-col", m.role === "user" ? "items-end" : "items-start")}
+                >
+                  <div className={cn("flex max-w-[92%] items-start gap-2.5", m.role === "user" && "justify-end")}>
+                    {m.role === "assistant" && <AIAvatar size={22} className="mt-1 rounded-md" />}
+                    <div
+                      className={cn(
+                        m.role === "user"
+                          ? "rounded-2xl rounded-br-md bg-[var(--text-primary)] px-3.5 py-2 text-sm text-[var(--bg-surface)]"
+                          : "min-w-0 pt-0.5 text-[var(--text-secondary)]"
+                      )}
+                    >
+                      {m.role === "user" ? m.text : <RichText text={m.text} />}
+                    </div>
                   </div>
                   {m.actions && (
-                    <div className="mt-2 flex flex-wrap gap-2">
+                    <div className="mt-2.5 flex flex-wrap gap-1.5 pl-8">
                       {m.actions.map((a) => (
                         <button
                           key={a.label}
                           onClick={() => toast.success(a.toast)}
-                          className="rounded-full border border-[var(--brand-accent)] px-3 py-1 text-xs font-medium text-[var(--brand-accent)] transition hover:bg-[var(--brand-accent)] hover:text-white"
+                          className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition hover:border-[var(--border-strong)] hover:bg-[var(--bg-card-hover)] active:scale-[0.98]"
                         >
                           {a.label}
                         </button>
                       ))}
                     </div>
                   )}
-                </div>
+                </motion.div>
               ))}
 
               {messages.length === 1 && !busy && (
@@ -307,7 +323,7 @@ export function AICopilot() {
                     <button
                       key={s}
                       onClick={() => send(s)}
-                      className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] px-3 py-1.5 text-left text-xs text-[var(--text-secondary)] transition hover:border-[var(--brand-accent)] hover:text-[var(--text-primary)]"
+                      className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-card)] px-3 py-1.5 text-left text-xs text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                     >
                       {s}
                     </button>
@@ -316,10 +332,12 @@ export function AICopilot() {
               )}
 
               {showThinking && (
-                <div className="max-w-[88%] space-y-1.5 rounded-3xl rounded-bl-lg border border-[var(--border-default)] bg-[var(--bg-card)] px-4 py-3">
+                <div className="flex items-start gap-2.5">
+                <AIAvatar size={22} className="mt-1 rounded-md" />
+                <div className="relative w-[78%] overflow-hidden space-y-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] px-3.5 py-3">
                   {steps.length === 0 && (
                     <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-                      <Loader2 className="h-3 w-3 animate-spin" /> Orquestando agentes…
+                      <TypingDots /> Consultando agentes
                     </div>
                   )}
                   {steps.map((s, i) => {
@@ -334,18 +352,30 @@ export function AICopilot() {
                         {done ? (
                           <Check className="h-3 w-3 text-emerald-500" />
                         ) : (
-                          <Loader2 className="h-3 w-3 animate-spin text-[var(--brand-accent)]" />
+                          <Loader2 className="h-3 w-3 animate-spin text-[var(--text-muted)]" />
                         )}
                         {s}
                       </motion.div>
                     );
                   })}
+                  <div className="absolute inset-x-0 bottom-0 h-px bg-[var(--border-default)]">
+                    <motion.div
+                      className="h-full bg-[var(--text-primary)]"
+                      initial={{ width: "0%" }}
+                      animate={{ width: stepsDone ? "100%" : `${Math.min(90, steps.length * 30)}%` }}
+                      transition={{ duration: 0.4, ease: "easeOut" }}
+                    />
+                  </div>
+                </div>
                 </div>
               )}
 
               {typing !== null && (
-                <div className="max-w-[88%] rounded-3xl rounded-bl-lg border border-[var(--border-default)] bg-[var(--bg-card)] px-4 py-2.5 text-[var(--text-secondary)]">
-                  <RichText text={typing} cursor />
+                <div className="flex max-w-[92%] items-start gap-2.5">
+                  <AIAvatar size={22} className="mt-1 rounded-md" />
+                  <div className="min-w-0 pt-0.5 text-[var(--text-secondary)]">
+                    <RichText text={typing} cursor />
+                  </div>
                 </div>
               )}
             </div>
@@ -356,7 +386,7 @@ export function AICopilot() {
                   e.preventDefault();
                   send(input);
                 }}
-                className="flex items-center gap-2 rounded-full border border-[var(--border-default)] bg-[var(--bg-card)] py-1 pl-4 pr-1 focus-within:border-[var(--brand-accent)]"
+                className="flex items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] py-1 pl-3.5 pr-1 transition focus-within:border-[var(--border-strong)] focus-within:ring-4 focus-within:ring-[var(--border-default)]"
               >
                 <input
                   value={input}
@@ -368,7 +398,7 @@ export function AICopilot() {
                   type="submit"
                   disabled={busy || !input.trim()}
                   aria-label="Enviar"
-                  className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-sky-500 text-white transition disabled:opacity-40"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--text-primary)] text-[var(--bg-surface)] transition active:scale-95 disabled:opacity-30"
                 >
                   <Send className="h-3.5 w-3.5" />
                 </button>
@@ -382,28 +412,25 @@ export function AICopilot() {
       </AnimatePresence>
 
       <div className={cn("group fixed bottom-6 right-6 z-50", open && "hidden sm:block")}>
-        <span className="pointer-events-none absolute right-16 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] px-3 py-1.5 text-xs text-[var(--text-primary)] opacity-0 shadow-lg transition group-hover:opacity-100">
+        <span className="pointer-events-none absolute right-14 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] px-3 py-1.5 text-xs text-[var(--text-primary)] opacity-0 shadow-lg transition group-hover:opacity-100">
           Copiloto Ravyn AI
         </span>
         <button
           onClick={() => setOpen((o) => !o)}
           aria-label="Copiloto Ravyn AI"
-          className="relative flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-sky-500 text-white shadow-xl transition hover:scale-105"
+          className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0F172A] text-white shadow-lg shadow-black/20 ring-1 ring-inset ring-white/10 transition hover:-translate-y-0.5 hover:shadow-xl active:scale-95 dark:bg-white dark:text-[#0F172A]"
         >
-          {!open && (
-            <span className="absolute inset-0 -z-10 animate-ping rounded-full bg-violet-500/40" />
-          )}
-          {open ? <X className="h-6 w-6" /> : <Sparkles className="h-6 w-6" />}
+          {open ? <X className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
           {!open && hasNews && (
-            <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-black ring-2 ring-[var(--bg-surface)]">1</span>
+            <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold text-white ring-2 ring-[var(--bg-surface)]">1</span>
           )}
         </button>
         {!open && hasNews && viewCtx && (
           <button
             onClick={() => setOpen(true)}
-            className="absolute bottom-16 right-0 w-64 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-3 text-left text-xs text-[var(--text-primary)] shadow-xl animate-in fade-in"
+            className="absolute bottom-14 right-0 w-64 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-card)] p-3 text-left text-xs text-[var(--text-primary)] shadow-xl animate-in fade-in"
           >
-            <span className="block text-[10px] font-black uppercase tracking-widest text-violet-500">{viewCtx.agentName}</span>
+            <span className="block text-[11px] font-medium text-[var(--text-muted)]">{viewCtx.agentName}</span>
             {viewCtx.status[1]}
           </button>
         )}

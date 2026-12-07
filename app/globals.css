@@ -353,3 +353,22 @@
 .dark .fc-timegrid-slot {
   border-bottom: 1px solid rgba(255, 255, 255, 0.03) !important;
 }
+
+/* ===== Ravyn AI · micro-animaciones de agentes ===== */
+@keyframes ai-typing-dot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.3; }
+  30% { transform: translateY(-3px); opacity: 1; }
+}
+@keyframes ai-indeterminate {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+.ai-typing-dot { animation: ai-typing-dot 1.2s ease-in-out infinite; }
+.ai-indeterminate { animation: ai-indeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+.ai-dot-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-typing-dot, .ai-indeterminate { animation: none !important; }
+}
