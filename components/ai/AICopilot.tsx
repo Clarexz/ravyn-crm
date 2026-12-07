@@ -283,12 +283,18 @@ export function AICopilot() {
         "Agente de Seguimiento programando recordatorio",
       ]);
       const res = await result;
-      patchMsg(msgId, { bookingState: "confirmed" });
-      await typeOut({ text: res.answer, actions: res.actions });
-      toast.success("Cita agendada", {
-        description: `${draft.patientName} · ${longDate(draft.date)}, ${draft.time}`,
-      });
-      if (res.real) router.refresh();
+      if (res.ok) {
+        patchMsg(msgId, { bookingState: "confirmed" });
+        await typeOut({ text: res.answer, actions: res.actions });
+        toast.success("Cita agendada", {
+          description: `${draft.patientName} · ${longDate(draft.date)}, ${draft.time}`,
+        });
+        router.refresh();
+      } else {
+        patchMsg(msgId, { bookingState: "pending" });
+        await typeOut({ text: res.answer, actions: res.actions });
+        toast.error("No se pudo agendar la cita");
+      }
       if (!external) setBusyBoth(false);
     },
     [showSteps, typeOut, router]

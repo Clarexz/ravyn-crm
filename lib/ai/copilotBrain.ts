@@ -370,52 +370,77 @@ function bookingReply(draft: BookingDraft, intro?: string): Reply {
   };
 }
 
-export async function executeBooking(draft: BookingDraft): Promise<{ answer: string; actions: CopilotAction[]; real: boolean }> {
-  let real = false;
+export interface BookingResult {
+  ok: boolean;
+  answer: string;
+  actions: CopilotAction[];
+}
+
+/**
+ * Registra la cita de verdad en Supabase (vía las APIs del CRM).
+ * Solo confirma el éxito si la inserción respondió con la cita creada.
+ */
+export async function executeBooking(draft: BookingDraft): Promise<BookingResult> {
   let createdPatient = false;
-  try {
-    let patientId = draft.patientId;
-    if (!patientId) {
-      const p = await createPatient(draft.patientName);
-      patientId = p?.id;
-      createdPatient = !!p;
-    }
-    if (patientId) {
-      const services = await fetchServices();
-      const want = norm(draft.service).split(" ")[0];
-      const svc = services?.find((s) => norm(s.name).includes(want));
-      const created = await createAppointment({
-        patient_id: patientId,
-        scheduled_at: new Date(`${draft.date}T${draft.time}`).toISOString(),
-        duration_minutes: draft.duration,
-        service: svc?.name ?? draft.service,
-        service_id: svc?.id ?? null,
-        cost_at_booking: typeof svc?.cost === "number" ? svc.cost : null,
-      });
-      real = !!created;
-    }
-  } catch {
-    real = false;
+  const fail = (why: string): BookingResult => ({
+    ok: false,
+    answer: `No pude registrar la cita de **${draft.patientName}**: ${why}.\n\n${createdPatient ? "El paciente sí quedó registrado, pero la cita no se guardó." : "No se guardó nada en la agenda."} Puedes intentarlo de nuevo o crearla desde **Nueva cita**.`,
+    actions: [{ label: "Abrir agenda", href: "/appointments" }],
+  });
+
+  // 1) Paciente: reutiliza el existente o lo registra
+  let patientId = draft.patientId;
+  if (!patientId) {
+    const found = await searchPatients(draft.patientName);
+    const want = norm(draft.patientName);
+    patientId = found?.find((x) => norm(x.full_name) === want)?.id;
   }
+  if (!patientId) {
+    const p = await createPatient(draft.patientName);
+    if (!p.ok || !p.data?.id) return fail(`no se pudo registrar al paciente (${p.error ?? "sin respuesta"})`);
+    patientId = p.data.id;
+    createdPatient = true;
+  }
+
+  // 2) Servicio del catálogo real
+  const services = await fetchServices();
+  const want = norm(draft.service).split(" ")[0];
+  const svc = services?.find((s) => norm(s.name).includes(want));
+
+  // 3) Cita
+  const created = await createAppointment({
+    patient_id: patientId,
+    scheduled_at: new Date(`${draft.date}T${draft.time}`).toISOString(),
+    duration_minutes: draft.duration,
+    service: svc?.name ?? draft.service,
+    service_id: svc?.id ?? null,
+    cost_at_booking: typeof svc?.cost === "number" ? svc.cost : null,
+  });
+  if (!created.ok || !created.data?.id) return fail(created.error ?? "el servidor no devolvió la cita");
+
+  // 4) Verificación: vuelve a leer la agenda de ese día
+  const day = await fetchDay(dateFromYmd(draft.date));
+  const verified = !!day?.some((x) => x.id === created.data?.id);
 
   const when = `${longDate(draft.date)} a las ${draft.time}`;
   const answer = [
     variant("booked", [
-      `Cita agendada para **${draft.patientName}** el **${when}**: **${draft.service}**.`,
-      `Hecho: **${draft.service}** para **${draft.patientName}**, el **${when}**.`,
+      `Cita agendada para **${draft.patientName}** el **${when}**: **${svc?.name ?? draft.service}**.`,
+      `Hecho: **${svc?.name ?? draft.service}** para **${draft.patientName}**, el **${when}**.`,
     ]),
     "",
-    draft.isNewPatient && (createdPatient || !real) ? `- Registré a **${draft.patientName}** como paciente nuevo` : "",
-    "- La cita aparece en tu agenda como **por confirmar**",
+    createdPatient ? `- Registré a **${draft.patientName}** como paciente nuevo` : "",
+    verified
+      ? "- Verifiqué que ya aparece en la agenda como **pendiente**"
+      : "- Quedó registrada como **pendiente**",
     "- El **Agente de Seguimiento** enviará el recordatorio por WhatsApp 24 h antes",
-    "- El **Agente Analista** ya la incluyó en la proyección de la semana",
   ]
     .filter((l, i) => l !== "" || i === 1)
     .join("\n");
 
   return {
+    ok: true,
     answer,
-    real,
     actions: [
       { label: "Ver en agenda", href: "/appointments" },
       { label: "Enviar confirmación ahora", toast: `Confirmación enviada por WhatsApp a ${draft.patientName}` },
