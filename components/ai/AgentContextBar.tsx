@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Cpu, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { getViewContext } from "@/lib/ai/routeContext";
-import { AIOrb, TypingDots } from "@/components/ai/fx";
+import { ActivityLine, AIAvatar, TypingDots } from "@/components/ai/fx";
 
 export function AgentContextBar() {
   const pathname = usePathname();
@@ -62,23 +62,19 @@ export function AgentContextBar() {
       key={ctx.route}
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="ai-gradient-animated relative mb-6 overflow-hidden rounded-2xl border border-violet-500/20 bg-gradient-to-r from-violet-500/10 via-sky-500/10 to-fuchsia-500/5 px-4 py-3 shadow-sm shadow-violet-500/5"
+      className="relative mb-6 overflow-hidden rounded-xl border border-[var(--border-default)] bg-[var(--bg-card)] px-4 py-3"
     >
-      <motion.div
-        className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/20 to-transparent"
-        animate={{ x: ["-100%", "400%"] }}
-        transition={{ duration: 3.5, repeat: Infinity, ease: "linear" }}
-      />
+      <ActivityLine active={running !== null} className="absolute inset-x-0 top-0 text-[var(--text-primary)]" />
       <div className="relative flex flex-col gap-3 md:flex-row md:items-center">
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <div className="relative shrink-0">
-            <AIOrb size={36} active={running !== null} />
-            <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-[var(--bg-surface)] animate-pulse" />
+            <AIAvatar size={32} />
+            <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-[var(--bg-card)]" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest">
-              <span className="text-violet-500">{ctx.agentName}</span>
-              <span className="text-[var(--text-muted)] flex items-center gap-1.5">trabajando en {ctx.viewLabel} <TypingDots className="text-violet-500" dotClassName="h-1 w-1" /></span>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="font-medium text-[var(--text-primary)]">{ctx.agentName}</span>
+              <span className="flex items-center gap-1.5 text-[var(--text-muted)]">trabajando en {ctx.viewLabel} <TypingDots /></span>
               <span className="hidden sm:flex items-center gap-1 text-[var(--text-muted)] font-mono normal-case tracking-normal">
                 <Cpu className="w-3 h-3" /> {ctx.model}
               </span>
@@ -90,7 +86,7 @@ export function AgentContextBar() {
                   initial={{ y: 12, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
                   exit={{ y: -12, opacity: 0 }}
-                  className="text-sm font-semibold text-[var(--text-primary)] truncate"
+                  className="text-[13px] text-[var(--text-secondary)] truncate"
                 >
                   {ctx.status[idx % ctx.status.length]}
                 </motion.p>
@@ -104,7 +100,7 @@ export function AgentContextBar() {
               key={a.label}
               disabled={running !== null}
               onClick={() => runAction(a.label, a.toast)}
-              className="flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)] text-[11px] font-bold text-[var(--text-primary)] hover:border-violet-500 hover:text-violet-500 hover:shadow-md hover:shadow-violet-500/15 hover:-translate-y-0.5 active:scale-95 transition disabled:opacity-60"
+              className="flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)] text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-[0.98] transition disabled:opacity-60"
             >
               <Zap className={running === a.label ? "w-3 h-3 animate-spin" : "w-3 h-3"} />
               {running === a.label ? "Procesando…" : a.label}

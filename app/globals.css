@@ -354,91 +354,21 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.03) !important;
 }
 
-/* ===== Ravyn AI · efectos "wow" para agentes ===== */
-@keyframes ai-gradient-pan {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-@keyframes ai-spin { to { transform: rotate(360deg); } }
+/* ===== Ravyn AI · micro-animaciones de agentes ===== */
 @keyframes ai-typing-dot {
-  0%, 60%, 100% { transform: translateY(0); opacity: 0.35; }
-  30% { transform: translateY(-4px); opacity: 1; }
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.3; }
+  30% { transform: translateY(-3px); opacity: 1; }
 }
-@keyframes ai-float {
-  0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(0, -10px, 0); }
+@keyframes ai-indeterminate {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
 }
-@keyframes ai-aurora {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  33% { transform: translate3d(30px, -20px, 0) scale(1.1); }
-  66% { transform: translate3d(-20px, 15px, 0) scale(0.95); }
-  100% { transform: translate3d(0, 0, 0) scale(1); }
-}
-@keyframes ai-scan {
-  0% { transform: translateY(-100%); }
-  100% { transform: translateY(400%); }
-}
-
-.ai-gradient-text {
-  background-image: linear-gradient(90deg, #f0abfc, #7dd3fc, #6ee7b7, #f0abfc);
-  background-size: 300% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: ai-gradient-pan 6s ease infinite;
-}
-.ai-gradient-animated {
-  background-size: 200% 200%;
-  animation: ai-gradient-pan 8s ease infinite;
-}
-.ai-aurora { animation: ai-aurora 14s ease-in-out infinite; }
-.ai-float { animation: ai-float 5s ease-in-out infinite; }
 .ai-typing-dot { animation: ai-typing-dot 1.2s ease-in-out infinite; }
-
-/* Borde con gradiente cónico giratorio. El contenido va en un hijo con fondo propio. */
-.ai-glow-border {
-  position: relative;
-  isolation: isolate;
+.ai-indeterminate { animation: ai-indeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+.ai-dot-grid {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 16px 16px;
 }
-.ai-glow-border::before {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  border-radius: inherit;
-  padding: 2px;
-  background: conic-gradient(from var(--ai-angle, 0deg), transparent 0deg, var(--ai-glow, #a855f7) 90deg, #38bdf8 180deg, transparent 270deg);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  z-index: -1;
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-.ai-glow-border.is-active::before {
-  opacity: 1;
-  animation: ai-glow-rotate 2.4s linear infinite;
-}
-@property --ai-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-@keyframes ai-glow-rotate { to { --ai-angle: 360deg; } }
-
-.ai-grid-bg {
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-  background-size: 28px 28px;
-  -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
-  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
-}
-.ai-scanline { animation: ai-scan 4s linear infinite; }
-.ai-spin-slow { animation: ai-spin 8s linear infinite; }
-
 @media (prefers-reduced-motion: reduce) {
-  .ai-gradient-text, .ai-gradient-animated, .ai-aurora, .ai-float,
-  .ai-typing-dot, .ai-scanline, .ai-spin-slow,
-  .ai-glow-border.is-active::before { animation: none !important; }
+  .ai-typing-dot, .ai-indeterminate { animation: none !important; }
 }
