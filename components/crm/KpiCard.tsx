@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { type LucideIcon } from "lucide-react";
+import { Sparkles, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface KpiCardProps {
@@ -13,9 +13,10 @@ interface KpiCardProps {
   className?: string;
   iconColor?: string;
   iconBg?: string; // This will now be used as the base class for the 15% opacity logic
+  onExplain?: () => void;
 }
 
-export function KpiCard({ title, value, subtitle, icon: Icon, trend = "neutral", className, iconColor, iconBg }: KpiCardProps) {
+export function KpiCard({ title, value, subtitle, icon: Icon, trend = "neutral", className, iconColor, iconBg, onExplain }: KpiCardProps) {
   // Logic for icon background opacity (15%)
   // If iconBg is provided, we assume it's a tailwind color like 'bg-blue-500'
   // and we apply /15 opacity.
@@ -55,6 +56,19 @@ export function KpiCard({ title, value, subtitle, icon: Icon, trend = "neutral",
             </div>
           )}
         </div>
+        {onExplain && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onExplain();
+            }}
+            title="Pedirle al Agente Analista que explique este indicador"
+            className="flex items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] active:scale-[0.97]"
+          >
+            <Sparkles className="h-3 w-3" /> Explicar
+          </button>
+        )}
       </div>
 
       {/* Subtle background decoration */}

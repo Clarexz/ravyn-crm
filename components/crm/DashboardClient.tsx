@@ -9,6 +9,7 @@ import { useState, useEffect } from "react";
 import { KpiDetailsModal } from "@/components/crm/KpiDetailsModal";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
+import { askCopilot, setDashboardSnapshot } from "@/lib/ai/copilotBus";
 import type { Appointment, Patient } from "@/types/database";
 
 type AppointmentWithPatient = Appointment & {
@@ -94,6 +95,25 @@ export function DashboardClient({ appointments: initialAppointments, clinicId }:
     (a) => a.status === "no_show" && new Date(a.scheduled_at) >= thirtyDaysAgo,
   );
 
+  const last30 = appointments.filter((a) => new Date(a.scheduled_at) >= thirtyDaysAgo && new Date(a.scheduled_at) <= now);
+  const completed30 = last30.filter((a) => a.status === "completed").length;
+  const cancelled30 = last30.filter((a) => a.status === "cancelled").length;
+
+  // Publica las métricas para que el copiloto las explique con datos reales
+  useEffect(() => {
+    setDashboardSnapshot({
+      today: todayAppts.length,
+      week: weekAppts.length,
+      pending: pendingAppts.length,
+      noShow: noShowAppts.length,
+      total30: last30.length,
+      completed30,
+      cancelled30,
+    });
+  });
+
+  const explain = (kpi: string, label: string) => askCopilot(`Explica el KPI "${label}"`, { kpi });
+
   const upcomingToday = [...todayAppts]
     .sort((a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime())
     .slice(0, 5);
@@ -131,25 +151,25 @@ export function DashboardClient({ appointments: initialAppointments, clinicId }:
           onClick={() => setActiveModal({ title: "Citas de hoy", appointments: todayAppts })}
           className="cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98]"
         >
-          <KpiCard title="Citas hoy" value={todayAppts.length} subtitle={`${todayAppts.length} citas hoy`} icon={Calendar} trend="up" iconBg="bg-blue-500" iconColor="text-blue-500" />
+          <KpiCard title="Citas hoy" onExplain={() => explain("today", "Citas hoy")} value={todayAppts.length} subtitle={`${todayAppts.length} citas hoy`} icon={Calendar} trend="up" iconBg="bg-blue-500" iconColor="text-blue-500" />
         </div>
         <div
           onClick={() => setActiveModal({ title: "Citas de esta semana", appointments: weekAppts })}
           className="cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98]"
         >
-          <KpiCard title="Esta semana" value={weekAppts.length} subtitle="Total en la semana" icon={CalendarCheck} trend="up" iconBg="bg-emerald-500" iconColor="text-emerald-500" />
+          <KpiCard title="Esta semana" onExplain={() => explain("week", "Esta semana")} value={weekAppts.length} subtitle="Total en la semana" icon={CalendarCheck} trend="up" iconBg="bg-emerald-500" iconColor="text-emerald-500" />
         </div>
         <div
           onClick={() => setActiveModal({ title: "Citas pendientes", appointments: pendingAppts })}
           className="cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98]"
         >
-          <KpiCard title="Pendientes" value={pendingAppts.length} subtitle="Por confirmar" icon={Clock} trend="neutral" iconBg="bg-amber-500" iconColor="text-amber-500" />
+          <KpiCard title="Pendientes" onExplain={() => explain("pending", "Pendientes")} value={pendingAppts.length} subtitle="Por confirmar" icon={Clock} trend="neutral" iconBg="bg-amber-500" iconColor="text-amber-500" />
         </div>
         <div
           onClick={() => setActiveModal({ title: "Pacientes No-show", appointments: noShowAppts })}
           className="cursor-pointer transition-transform hover:scale-[1.02] active:scale-[0.98]"
         >
-          <KpiCard title="No shows" value={noShowAppts.length} subtitle="Últimos 30 días" icon={UserX} trend="down" iconBg="bg-rose-500" iconColor="text-rose-500" />
+          <KpiCard title="No shows" onExplain={() => explain("noShow", "No shows")} value={noShowAppts.length} subtitle="Últimos 30 días" icon={UserX} trend="down" iconBg="bg-rose-500" iconColor="text-rose-500" />
         </div>
       </div>
 

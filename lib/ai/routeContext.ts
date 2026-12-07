@@ -7,7 +7,7 @@ export interface ViewContext {
   model: string;
   viewLabel: string;
   status: string[]; // rotating "working" lines
-  actions: { label: string; toast: string }[];
+  actions: { label: string; toast: string; prompt?: string }[];
   greeting: string;
   suggestions: string[];
   toasts: string[];
@@ -23,11 +23,11 @@ const VIEWS: Record<string, Omit<ViewContext, "route" | "agentId" | "agentName" 
       "3 KPIs con anomalías revisados: todo en rango ✅",
     ],
     actions: [
-      { label: "Generar resumen del día", toast: "📊 Agente Analista generó el resumen del día" },
-      { label: "Explicar KPIs", toast: "🧠 Explicación de KPIs enviada al Copiloto" },
+      { label: "Generar resumen del día", toast: "Agente Analista generó el resumen del día", prompt: "Genera el resumen del día" },
+      { label: "Explicar KPIs", toast: "Explicación de KPIs enviada al Copiloto", prompt: "Explícame los KPIs" },
     ],
     greeting: "Estás en el **Dashboard**. El **Agente Analista** ya revisó tus indicadores: la asistencia subió **8%** esta semana y hay **2 huecos** en la agenda de mañana.",
-    suggestions: ["Resume la agenda de hoy", "¿Cómo van los ingresos del mes?", "¿Qué tratamientos debo promocionar?"],
+    suggestions: ["Resumen del día", "Explícame los KPIs", "Resume la agenda de hoy", "¿Qué hicieron los agentes hoy?"],
     toasts: [
       "Agente Analista detectó +8% de asistencia esta semana",
       "Agente Analista actualizó la proyección de ingresos",
@@ -44,10 +44,10 @@ const VIEWS: Record<string, Omit<ViewContext, "route" | "agentId" | "agentName" 
     ],
     actions: [
       { label: "Enviar recordatorios", toast: "📲 Agente Seguimiento envió 12 recordatorios por WhatsApp" },
-      { label: "Llenar huecos", toast: "🗓️ Agente Seguimiento contactó a 5 pacientes en lista de espera" },
+      { label: "Ver huecos libres", toast: "Agente Seguimiento contactó a 5 pacientes en lista de espera", prompt: "¿Qué huecos libres tengo hoy?" },
     ],
     greeting: "Estás en **Citas**. El **Agente de Seguimiento** detectó **2 citas con riesgo de inasistencia** mañana y puede llenar **3 huecos** con pacientes en lista de espera.",
-    suggestions: ["Resume la agenda de hoy", "Redacta un recordatorio para pacientes inactivos", "¿Qué pacientes tienen mayor probabilidad de agendar?"],
+    suggestions: ["Agenda una limpieza para Ana López mañana a las 10", "Resume la agenda de hoy", "¿Qué huecos tengo mañana?", "Redacta un recordatorio para pacientes inactivos"],
     toasts: [
       "Agente Seguimiento agendó un recordatorio para María Fernanda López",
       "Agente Seguimiento confirmó la cita de Carlos Gutiérrez",
@@ -63,11 +63,11 @@ const VIEWS: Record<string, Omit<ViewContext, "route" | "agentId" | "agentName" 
       "Insignias de prioridad actualizadas ✅",
     ],
     actions: [
-      { label: "Ver prioridades", toast: "🔥 Agente Ventas ordenó a tus pacientes por prioridad" },
+      { label: "Ver prioridades", toast: "Agente Ventas ordenó a tus pacientes por prioridad", prompt: "¿Qué pacientes tienen mayor probabilidad de agendar?" },
       { label: "Reactivar inactivos", toast: "💌 Campaña de reactivación enviada a 37 pacientes" },
     ],
     greeting: "Estás en **Pacientes**. El **Agente de Ventas** detectó **3 pacientes sin seguimiento** y marcó con insignias de IA a los de **alta prioridad**.",
-    suggestions: ["¿Qué pacientes tienen mayor probabilidad de agendar?", "Redacta un recordatorio para pacientes inactivos", "¿Qué tratamientos debo promocionar?"],
+    suggestions: ["¿Qué pacientes tienen mayor probabilidad de agendar?", "Redacta un recordatorio para pacientes inactivos", "Resumen del Agente de Ventas"],
     toasts: [
       "Agente Ventas marcó a 2 pacientes como oportunidad caliente 🔥",
       "Agente Seguimiento envió mensaje post-tratamiento a Daniela Ruiz",
@@ -87,7 +87,7 @@ const VIEWS: Record<string, Omit<ViewContext, "route" | "agentId" | "agentName" 
       { label: "Optimizar precios", toast: "💡 Agente Analista sugiere +5% en ortodoncia" },
     ],
     greeting: "Estás en **Servicios**. El **Agente Analista** ve que el **blanqueamiento** subió **22%** en demanda; te sugiero crear un paquete con limpieza.",
-    suggestions: ["¿Qué tratamientos debo promocionar?", "¿Cómo van los ingresos del mes?"],
+    suggestions: ["¿Qué tratamientos debo promocionar?", "¿Cuánto cuesta un blanqueamiento?", "¿Cómo van los ingresos del mes?"],
     toasts: ["Agente Analista detectó alta demanda de blanqueamiento", "Agente Ventas propuso un paquete promocional"],
   },
   "/budgets": {
@@ -103,7 +103,7 @@ const VIEWS: Record<string, Omit<ViewContext, "route" | "agentId" | "agentName" 
       { label: "Ofrecer descuento", toast: "🏷️ Descuento de 10% propuesto a presupuestos tibios" },
     ],
     greeting: "Estás en **Presupuestos**. El **Agente de Ventas** encontró **4 presupuestos sin respuesta** en más de 3 días, con un valor de **$38,400 MXN**.",
-    suggestions: ["¿Qué pacientes tienen mayor probabilidad de agendar?", "¿Cómo van los ingresos del mes?"],
+    suggestions: ["¿Qué presupuestos están por cerrar?", "¿Cómo van los ingresos del mes?"],
     toasts: ["Agente Ventas envió seguimiento de un presupuesto", "Agente Ventas recalculó la probabilidad de cierre"],
   },
   "/reports": {
@@ -115,7 +115,7 @@ const VIEWS: Record<string, Omit<ViewContext, "route" | "agentId" | "agentName" 
       "Reporte ejecutivo listo para exportar ✅",
     ],
     actions: [
-      { label: "Resumen ejecutivo", toast: "📄 Agente Analista redactó el resumen ejecutivo" },
+      { label: "Resumen ejecutivo", toast: "Agente Analista redactó el resumen ejecutivo", prompt: "Genera el reporte ejecutivo" },
       { label: "Detectar anomalías", toast: "🔎 Sin anomalías críticas en el periodo" },
     ],
     greeting: "Estás en **Reportes**. El **Agente Analista** puede redactarte un **resumen ejecutivo** del periodo: ortodoncia **+18%**, cancelaciones a la baja.",
@@ -131,7 +131,7 @@ const VIEWS: Record<string, Omit<ViewContext, "route" | "agentId" | "agentName" 
     ],
     actions: [{ label: "Auditar configuración", toast: "🛡️ Configuración verificada por el Agente de Soporte" }],
     greeting: "Estás en **Configuración**. El **Agente de Soporte** verificó que los guardrails y la aprobación humana están activos.",
-    suggestions: ["Resume la agenda de hoy"],
+    suggestions: ["¿Quién eres y cómo funcionas?", "¿Qué hicieron los agentes hoy?"],
     toasts: ["Agente Soporte verificó la configuración"],
   },
 };
