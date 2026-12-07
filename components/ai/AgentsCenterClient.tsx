@@ -23,6 +23,7 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import agentsConfig from "@/agents.config.json";
+import { AgentNetwork, AnimatedNumber, TypingDots } from "@/components/ai/fx";
 
 type AgentId = "ventas" | "soporte" | "analista" | "seguimiento";
 
@@ -128,6 +129,7 @@ export function AgentsCenterClient() {
   const [busy, setBusy] = useState<string | null>(null);
   const [showJson, setShowJson] = useState(false);
   const [flowStep, setFlowStep] = useState(0);
+  const [lastHandoff, setLastHandoff] = useState<{ from: string; to: string; id: number } | null>(null);
   const counter = useRef(0);
 
   const activeIds = useMemo(
@@ -149,6 +151,7 @@ export function AgentsCenterClient() {
       setBusy(e.agent);
       setLog((prev) => [e, ...prev].slice(0, 30));
       setStats((s) => ({ ...s, [e.agent]: (s[e.agent] ?? 0) + 1 }));
+      if (e.handoff) setLastHandoff({ from: e.agent, to: e.handoff, id: e.id });
       setTimeout(() => setBusy(null), 1400);
     }, 2600);
     return () => clearInterval(t);
@@ -178,12 +181,14 @@ export function AgentsCenterClient() {
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-[28px] p-8 bg-gradient-to-br from-[#1A2E45] via-[#1e3a5f] to-[#4c1d95] text-white shadow-xl"
+        className="ai-gradient-animated relative overflow-hidden rounded-[28px] p-8 bg-gradient-to-br from-[#0f1c2e] via-[#1e3a5f] to-[#4c1d95] text-white shadow-2xl shadow-violet-900/30"
       >
-        <div className="absolute -right-16 -top-16 w-72 h-72 rounded-full bg-fuchsia-500/20 blur-3xl" />
-        <div className="absolute right-40 -bottom-24 w-72 h-72 rounded-full bg-sky-400/20 blur-3xl" />
-        <div className="relative flex flex-col lg:flex-row lg:items-center gap-6 justify-between">
-          <div>
+        <div className="ai-aurora absolute -right-16 -top-16 w-80 h-80 rounded-full bg-fuchsia-500/25 blur-3xl" />
+        <div className="ai-aurora absolute right-40 -bottom-24 w-80 h-80 rounded-full bg-sky-400/25 blur-3xl" style={{ animationDelay: "-5s" }} />
+        <div className="ai-aurora absolute -left-20 top-10 w-64 h-64 rounded-full bg-emerald-400/10 blur-3xl" style={{ animationDelay: "-9s" }} />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-white/[0.04] to-transparent ai-scanline" />
+        <div className="relative grid grid-cols-1 xl:grid-cols-5 gap-8 items-center">
+          <div className="xl:col-span-3">
             <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.25em] text-white/60">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -191,42 +196,63 @@ export function AgentsCenterClient() {
               </span>
               Orquestador en línea · {agentsConfig.orchestration.orchestrator.strategy}
             </div>
-            <h1 className="mt-3 text-3xl md:text-4xl font-black tracking-tight flex items-center gap-3">
-              <Sparkles className="w-8 h-8 text-fuchsia-300" /> Centro de Agentes IA
+            <h1 className="mt-3 text-3xl md:text-5xl font-black tracking-tight flex items-center gap-3">
+              <Sparkles className="w-9 h-9 text-fuchsia-300 ai-float" /> <span className="ai-gradient-text">Centro de Agentes IA</span>
             </h1>
-            <p className="mt-2 text-white/70 max-w-xl text-sm">
+            <p className="mt-3 text-white/70 max-w-xl text-sm">
               {activeIds.length} de {AGENTS.length} agentes autónomos trabajando para tu clínica. Configurados desde{" "}
               <code className="px-1.5 py-0.5 rounded bg-white/10 text-fuchsia-200">agents.config.json</code> v{agentsConfig.version}.
             </p>
+            <div className="mt-6 grid grid-cols-3 gap-3 max-w-lg">
+              {[
+                { label: "Tareas hoy", value: total, decimals: 0, suffix: "", icon: CheckCircle2 },
+                { label: "Horas ahorradas", value: total * 0.07, decimals: 1, suffix: "", icon: Clock },
+                { label: "Precisión", value: 97.4, decimals: 1, suffix: "%", icon: ShieldCheck },
+              ].map((k, i) => (
+                <motion.div
+                  key={k.label}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.15 + i * 0.08 }}
+                  whileHover={{ y: -3 }}
+                  className="rounded-2xl bg-white/10 backdrop-blur-md p-4 border border-white/10 shadow-inner shadow-white/5"
+                >
+                  <k.icon className="w-4 h-4 text-white/60" />
+                  <div className="mt-2 text-2xl font-black">
+                    <AnimatedNumber value={k.value} decimals={k.decimals} suffix={k.suffix} />
+                  </div>
+                  <div className="text-[9px] uppercase tracking-widest font-bold text-white/50">{k.label}</div>
+                </motion.div>
+              ))}
+            </div>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                onClick={() => setRunning((r) => !r)}
+                className="group relative flex items-center gap-2 h-10 px-5 rounded-xl bg-white text-[#1A2E45] text-[11px] font-black uppercase tracking-widest hover:shadow-lg hover:shadow-fuchsia-500/30 active:scale-95 transition"
+              >
+                {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+                {running ? "Pausar orquestación" : "Reanudar orquestación"}
+              </button>
+              <button
+                onClick={() => setShowJson((s) => !s)}
+                className="flex items-center gap-2 h-10 px-5 rounded-xl bg-white/10 border border-white/20 text-[11px] font-black uppercase tracking-widest hover:bg-white/20 active:scale-95 transition"
+              >
+                <FileJson className="w-4 h-4" /> {showJson ? "Ocultar" : "Ver"} configuración
+              </button>
+            </div>
           </div>
-          <div className="grid grid-cols-3 gap-3 min-w-[320px]">
-            {[
-              { label: "Tareas hoy", value: total.toLocaleString("es-MX"), icon: CheckCircle2 },
-              { label: "Horas ahorradas", value: (total * 0.07).toFixed(1), icon: Clock },
-              { label: "Precisión", value: "97.4%", icon: ShieldCheck },
-            ].map((k) => (
-              <div key={k.label} className="rounded-2xl bg-white/10 backdrop-blur p-4 border border-white/10">
-                <k.icon className="w-4 h-4 text-white/60" />
-                <div className="mt-2 text-2xl font-black tabular-nums">{k.value}</div>
-                <div className="text-[9px] uppercase tracking-widest font-bold text-white/50">{k.label}</div>
-              </div>
-            ))}
+          <div className="xl:col-span-2 rounded-3xl border border-white/10 bg-black/20 backdrop-blur-sm p-3">
+            <div className="flex items-center justify-between px-2 pt-1 text-[9px] font-black uppercase tracking-[0.2em] text-white/50">
+              <span>Red neuronal de agentes</span>
+              <span className={running ? "text-emerald-300" : ""}>{running ? "● sincronizando" : "○ en pausa"}</span>
+            </div>
+            <AgentNetwork
+              nodes={AGENTS.map((a) => ({ id: a.id, label: a.name.replace(/^Agente (de )?/i, ""), icon: visual(a.id).icon, gradient: visual(a.id).gradient, enabled: enabled[a.id] }))}
+              busy={busy}
+              running={running}
+              handoff={lastHandoff}
+            />
           </div>
-        </div>
-        <div className="relative mt-6 flex flex-wrap gap-3">
-          <button
-            onClick={() => setRunning((r) => !r)}
-            className="flex items-center gap-2 h-10 px-5 rounded-xl bg-white text-[#1A2E45] text-[11px] font-black uppercase tracking-widest hover:opacity-90 active:scale-95 transition"
-          >
-            {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-            {running ? "Pausar orquestación" : "Reanudar orquestación"}
-          </button>
-          <button
-            onClick={() => setShowJson((s) => !s)}
-            className="flex items-center gap-2 h-10 px-5 rounded-xl bg-white/10 border border-white/20 text-[11px] font-black uppercase tracking-widest hover:bg-white/20 active:scale-95 transition"
-          >
-            <FileJson className="w-4 h-4" /> {showJson ? "Ocultar" : "Ver"} configuración
-          </button>
         </div>
       </motion.div>
 
@@ -256,15 +282,24 @@ export function AgentsCenterClient() {
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.08 * i }}
+              whileHover={{ y: -6 }}
               className={cn(
-                "relative rounded-3xl p-6 bg-[var(--bg-card)] border border-[var(--border-default)] transition-all",
-                isBusy && cn("ring-4", v.ring),
+                "ai-glow-border group relative rounded-3xl p-6 bg-[var(--bg-card)] border border-[var(--border-default)] transition-[box-shadow,opacity,filter] hover:shadow-2xl hover:shadow-violet-500/10",
+                isBusy && "is-active shadow-xl",
                 !on && "opacity-50 grayscale"
               )}
             >
+              <div className={cn("pointer-events-none absolute -top-10 -right-10 h-32 w-32 rounded-full bg-gradient-to-br opacity-0 blur-2xl transition-opacity duration-500 group-hover:opacity-20", v.gradient, isBusy && "opacity-25")} />
               <div className="flex items-start justify-between">
-                <div className={cn("w-12 h-12 rounded-2xl bg-gradient-to-br flex items-center justify-center shadow-lg", v.gradient)}>
-                  <Icon className="w-6 h-6 text-white" />
+                <div className="relative">
+                  {isBusy && <span className={cn("absolute -inset-1 rounded-2xl bg-gradient-to-br opacity-60 blur-md animate-pulse", v.gradient)} />}
+                  <motion.div
+                    animate={isBusy ? { rotate: [0, -8, 8, 0] } : { rotate: 0 }}
+                    transition={{ duration: 0.6, repeat: isBusy ? Infinity : 0 }}
+                    className={cn("relative w-12 h-12 rounded-2xl bg-gradient-to-br flex items-center justify-center shadow-lg transition-transform group-hover:scale-110", v.gradient)}
+                  >
+                    <Icon className="w-6 h-6 text-white" />
+                  </motion.div>
                 </div>
                 <button
                   onClick={() => toggleAgent(a.id)}
@@ -282,7 +317,7 @@ export function AgentsCenterClient() {
                 <Cpu className="w-3 h-3 text-[var(--text-muted)]" />
                 <span className="text-[var(--text-muted)]">{a.model}</span>
                 <span className={cn("ml-auto flex items-center gap-1", !on ? "text-[var(--text-muted)]" : isBusy ? v.text : "text-emerald-500")}>
-                  {!on ? "En pausa" : isBusy ? (<><Zap className="w-3 h-3 animate-pulse" /> Trabajando</>) : "En espera"}
+                  {!on ? "En pausa" : isBusy ? (<><Zap className="w-3 h-3 animate-pulse" /> Trabajando <TypingDots dotClassName="h-1 w-1" /></>) : "En espera"}
                 </span>
               </div>
               <p className="mt-3 text-xs text-[var(--text-secondary)] leading-relaxed line-clamp-3">{a.role}</p>
@@ -295,7 +330,7 @@ export function AgentsCenterClient() {
               </div>
               <div className="mt-5 pt-4 border-t border-[var(--border-default)] flex items-end justify-between">
                 <div>
-                  <div className="text-2xl font-black text-[var(--text-primary)] tabular-nums">{stats[a.id] ?? 0}</div>
+                  <div className="text-2xl font-black text-[var(--text-primary)]"><AnimatedNumber value={stats[a.id] ?? 0} /></div>
                   <div className="text-[9px] uppercase tracking-widest font-bold text-[var(--text-muted)]">Tareas completadas</div>
                 </div>
                 <div className="flex items-end gap-0.5 h-8">
@@ -328,6 +363,20 @@ export function AgentsCenterClient() {
           </div>
           <div className="space-y-2 max-h-[440px] overflow-y-auto no-scrollbar pr-1">
             <AnimatePresence initial={false}>
+              {busy && running && (
+                <motion.div
+                  key="typing"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="overflow-hidden"
+                >
+                  <div className={cn("flex items-center gap-3 px-3 py-2 rounded-2xl border border-dashed border-[var(--border-strong)] text-xs font-bold", visual(busy).text)}>
+                    <TypingDots />
+                    {agentName(busy)} está procesando una tarea…
+                  </div>
+                </motion.div>
+              )}
               {log.map((e) => {
                 const v = visual(e.agent);
                 const Icon = v.icon;
@@ -338,9 +387,11 @@ export function AgentsCenterClient() {
                     initial={{ opacity: 0, x: -20, scale: 0.98 }}
                     animate={{ opacity: 1, x: 0, scale: 1 }}
                     exit={{ opacity: 0 }}
-                    className="flex items-start gap-3 p-3 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-default)]"
+                    whileHover={{ x: 4 }}
+                    className="relative overflow-hidden flex items-start gap-3 p-3 pl-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-default)] hover:shadow-md transition-shadow"
                   >
-                    <div className={cn("w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br flex items-center justify-center", v.gradient)}>
+                    <span className={cn("absolute left-0 inset-y-0 w-1 bg-gradient-to-b", v.gradient)} />
+                    <div className={cn("w-8 h-8 shrink-0 rounded-xl bg-gradient-to-br flex items-center justify-center shadow-md", v.gradient)}>
                       <Icon className="w-4 h-4 text-white" />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -353,7 +404,7 @@ export function AgentsCenterClient() {
                         <span>{e.tokens} tokens</span>
                         <span>{(e.ms / 1000).toFixed(2)}s</span>
                         {e.handoff && (
-                          <span className="flex items-center gap-1 text-fuchsia-500 font-bold">
+                          <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-fuchsia-500/15 to-sky-500/15 text-fuchsia-500 font-bold">
                             <ArrowRight className="w-3 h-3" /> handoff → {agentName(e.handoff)}
                           </span>
                         )}
@@ -400,7 +451,13 @@ export function AgentsCenterClient() {
                   </motion.div>
                   {f.handoffTo && (
                     <div className="flex justify-center py-0.5">
-                      <div className={cn("w-0.5 h-4 rounded-full transition-colors", done || active ? "bg-fuchsia-500" : "bg-[var(--border-strong)]")} />
+                      <div className="relative w-0.5 h-4 rounded-full overflow-hidden bg-[var(--border-strong)]">
+                        <motion.div
+                          className="absolute inset-x-0 top-0 bg-gradient-to-b from-fuchsia-500 to-sky-500"
+                          animate={{ height: done ? "100%" : active ? ["0%", "100%"] : "0%" }}
+                          transition={{ duration: active ? 1.4 : 0.3 }}
+                        />
+                      </div>
                     </div>
                   )}
                 </div>
