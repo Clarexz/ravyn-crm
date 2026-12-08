@@ -195,12 +195,25 @@ export default function AppointmentsClient({
   };
 
   const filtered = useMemo(() => {
-    return appointments.filter((apt) => {
-      const name       = apt.patients?.full_name?.toLowerCase() ?? "";
-      const matchSearch = search.length < 2 || name.includes(search.toLowerCase());
-      const matchStatus = statusFilter === "all" || apt.status === statusFilter;
-      return matchSearch && matchStatus;
-    });
+    // Próximas citas primero (más cercana arriba) y después las pasadas (más reciente arriba)
+    const startToday = new Date();
+    startToday.setHours(0, 0, 0, 0);
+    const t0 = startToday.getTime();
+    return appointments
+      .filter((apt) => {
+        const name       = apt.patients?.full_name?.toLowerCase() ?? "";
+        const matchSearch = search.length < 2 || name.includes(search.toLowerCase());
+        const matchStatus = statusFilter === "all" || apt.status === statusFilter;
+        return matchSearch && matchStatus;
+      })
+      .sort((a, b) => {
+        const ta = new Date(a.scheduled_at).getTime();
+        const tb = new Date(b.scheduled_at).getTime();
+        const fa = ta >= t0;
+        const fb = tb >= t0;
+        if (fa !== fb) return fa ? -1 : 1;
+        return fa ? ta - tb : tb - ta;
+      });
   }, [appointments, search, statusFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));

@@ -16,11 +16,13 @@ import {
   ShieldCheck,
   Clock,
   CheckCircle2,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import agentsConfig from "@/agents.config.json";
 import { ActivityLine, AgentNetwork, AnimatedNumber, TypingDots } from "@/components/ai/fx";
+import { askCopilot } from "@/lib/ai/copilotBus";
 
 type AgentId = "ventas" | "soporte" | "analista" | "seguimiento";
 
@@ -225,6 +227,12 @@ export function AgentsCenterClient() {
               >
                 <FileJson className="w-3.5 h-3.5" /> {showJson ? "Ocultar" : "Ver"} configuración
               </button>
+              <button
+                onClick={() => askCopilot("Resumen de lo que hicieron los agentes hoy", { stats })}
+                className="flex items-center gap-2 h-9 px-4 rounded-lg border border-white/15 text-[13px] font-medium text-white/80 hover:bg-white/5 hover:text-white active:scale-[0.98] transition"
+              >
+                <Sparkles className="w-3.5 h-3.5" /> Resumen de hoy
+              </button>
             </div>
           </div>
           <div className="xl:col-span-2 border-t xl:border-t-0 xl:border-l border-white/10 p-6">
@@ -317,6 +325,12 @@ export function AgentsCenterClient() {
                 <div>
                   <div className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]"><AnimatedNumber value={stats[a.id] ?? 0} /></div>
                   <div className="text-[11px] text-[var(--text-muted)]">Tareas completadas</div>
+                  <button
+                    onClick={() => askCopilot(`Resumen del ${a.name}`, { agentId: a.id, stats })}
+                    className="mt-2 flex items-center gap-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
+                  >
+                    <Sparkles className="w-3 h-3" /> Ver resumen
+                  </button>
                 </div>
                 <div className="flex items-end gap-[3px] h-7">
                   {[5, 8, 4, 9, 6, 10, 7].map((h, k) => (

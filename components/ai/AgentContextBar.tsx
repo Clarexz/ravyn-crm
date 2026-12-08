@@ -7,6 +7,7 @@ import { Cpu, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { getViewContext } from "@/lib/ai/routeContext";
 import { ActivityLine, AIAvatar, TypingDots } from "@/components/ai/fx";
+import { askCopilot } from "@/lib/ai/copilotBus";
 
 export function AgentContextBar() {
   const pathname = usePathname();
@@ -49,7 +50,11 @@ export function AgentContextBar() {
 
   if (!ctx) return null;
 
-  const runAction = (label: string, msg: string) => {
+  const runAction = (label: string, msg: string, prompt?: string) => {
+    if (prompt) {
+      askCopilot(prompt);
+      return;
+    }
     setRunning(label);
     setTimeout(() => {
       setRunning(null);
@@ -99,7 +104,7 @@ export function AgentContextBar() {
             <button
               key={a.label}
               disabled={running !== null}
-              onClick={() => runAction(a.label, a.toast)}
+              onClick={() => runAction(a.label, a.toast, a.prompt)}
               className="flex items-center gap-1.5 h-8 px-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-default)] text-xs font-medium text-[var(--text-primary)] hover:border-[var(--border-strong)] active:scale-[0.98] transition disabled:opacity-60"
             >
               <Zap className={running === a.label ? "w-3 h-3 animate-spin" : "w-3 h-3"} />
