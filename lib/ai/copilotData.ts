@@ -1,3 +1,5 @@
+import { createClient } from "@/lib/supabase/client";
+
 /**
  * Acceso a datos reales del CRM para el copiloto. Todas las funciones son
  * tolerantes a fallos: si la API no responde (sin sesión, sin Supabase, etc.)
@@ -80,6 +82,22 @@ export interface WriteResult<T> {
   status?: number;
 }
 
+/**
+ * El servidor responde 401 tanto si no hay sesión como si el usuario no tiene
+ * clínica asignada en la tabla users. Distingue ambos casos desde el navegador.
+ */
+async function explain401(): Promise<string> {
+  try {
+    const { data } = await createClient().auth.getUser();
+    if (data.user) {
+      return `el servidor no encontró una clínica asignada a tu usuario (${data.user.email ?? data.user.id}) en la tabla users`;
+    }
+  } catch {
+    /* sin cliente de Supabase */
+  }
+  return "tu sesión expiró; vuelve a iniciar sesión";
+}
+
 /** POST que conserva el error del servidor: las escrituras nunca se simulan en silencio. */
 async function postJson<T>(url: string, body: unknown, timeoutMs = 20000): Promise<WriteResult<T>> {
   if (typeof window === "undefined") return { ok: false, error: "Sin navegador" };
@@ -94,7 +112,7 @@ async function postJson<T>(url: string, body: unknown, timeoutMs = 20000): Promi
     });
     const json = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
     if (!res.ok) {
-      const error = res.status === 401 ? "tu sesión no está activa" : json?.error ?? `error ${res.status}`;
+      const error = res.status === 401 ? await explain401() : json?.error ?? `error ${res.status}`;
       console.error(`[Copilot] POST ${url} falló:`, res.status, json);
       return { ok: false, error, status: res.status };
     }
